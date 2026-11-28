@@ -1,4 +1,4 @@
-"""Etiketli değerlendirme metrikleri (yalnızca DEĞERLENDİRMEDE kullanılır, adaptasyonda asla)."""
+"""Labeled evaluation metrics (used ONLY for EVALUATION, never during adaptation)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def accuracy(probs: np.ndarray, y: np.ndarray) -> float:
 
 
 def ece(probs: np.ndarray, y: np.ndarray, n_bins: int = 15) -> float:
-    """Eşit genişlikli 15 kutulu Beklenen Kalibrasyon Hatası (Guo ve ark., 2017), yüzde."""
+    """Expected Calibration Error with 15 equal-width bins (Guo et al., 2017), in percent."""
     conf = probs.max(1)
     correct = (probs.argmax(1) == y).astype(np.float64)
     edges = np.linspace(0.0, 1.0, n_bins + 1)

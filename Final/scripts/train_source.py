@@ -1,25 +1,25 @@
 """
-Kaynak ResNet-18 eğitimi (CIFAR-10) — orijinal src/train_source.py'nin düzeltilmiş sürümü.
+Source ResNet-18 training (CIFAR-10): a corrected version of the original src/train_source.py.
 
-Düzeltmeler (bkz. AUDIT.md):
-  * Tohum komut satırından verilir (orijinal betikte seed=42 sabit kodlanmıştı; seed 43/44
-    modelleri depoda bulunmayan, sürümlenmemiş bir değişiklikle üretilmişti).
-  * Log dosyası tohum ekiyle yazılır (orijinali her koşuda aynı dosyanın üzerine yazıyordu).
-  * Python `random`, NumPy, Torch ve DataLoader işçi tohumları sabitlenir.
-  * Termal koruyucu: her mini-batch arasında `guard.throttle()` (yalnızca duraklatma/uyku;
-    batch size DEĞİŞTİRİLMEZ, böylece eğitim protokolü termal olaylardan etkilenmez).
+Fixes (see AUDIT.md):
+  * The seed is given on the command line (the original script hard-coded seed=42; the seed 43/44
+    models were produced with an unversioned change that is not in the repository).
+  * The log file name carries the seed (the original overwrote the same file on every run).
+  * Python `random`, NumPy, Torch and DataLoader worker seeds are fixed.
+  * Thermal guard: `guard.throttle()` between mini-batches (pause/sleep only; the batch size
+    is NOT CHANGED, so the training protocol is unaffected by thermal events).
 
-Protokol (orijinal ile özdeş): SGD(lr=0.1, momentum=0.9, wd=5e-4), Cosine LR, 50 epok,
-batch 128, RandomCrop(32,4)+HFlip, 45k/5k stratified ayrım (random_state=seed),
-en iyi doğrulama doğruluğuna sahip checkpoint saklanır ve 10k temiz testte raporlanır.
+Protocol (identical to the original): SGD(lr=0.1, momentum=0.9, wd=5e-4), Cosine LR, 50 epochs,
+batch 128, RandomCrop(32,4)+HFlip, 45k/5k stratified split (random_state=seed);
+the checkpoint with the best validation accuracy is kept and reported on the 10k clean test set.
 
-Veri hattı notu: Orijinal betik PNG çözme + augmentasyonu CPU'da (DataLoader, 2 işçi) yapıyordu; bu dizüstü
-bilgisayarda CPU'yu sürekli 85 °C sınırına taşıyıp eğitimi ~3 kat yavaşlattı. Bu sürümde aynı augmentasyon
-(4 piksel sıfır dolgulu RandomCrop(32) + p=0.5 yatay çevirme) ve aynı normalizasyon GPU'da, tohumlu bir CUDA
-üreteciyle uygulanır. Dağılım olarak özdeştir; rastgele sayı akışı farklı olduğundan seed 42–44 ile bit düzeyinde
-aynı değildir (bkz. AUDIT.md, A3).
+Data pipeline note: the original script did PNG decoding + augmentation on the CPU (DataLoader, 2 workers);
+on this laptop that kept the CPU at the 85 °C limit and slowed training down ~3x. In this version the same
+augmentation (RandomCrop(32) with 4-pixel zero padding + horizontal flip with p=0.5) and the same normalization
+run on the GPU with a seeded CUDA generator. The distribution is identical; because the random number stream
+differs, the result is not bit-identical to seeds 42–44 (see AUDIT.md, A3).
 
-Kullanım:  python scripts/train_source.py --seed 45
+Usage:  python scripts/train_source.py --seed 45
 """
 
 import argparse
@@ -60,7 +60,7 @@ def normalize(x_u8_nhwc, device):
 
 
 def augment(xb_u8, gen):
-    """RandomCrop(32, padding=4) [sıfır dolgu, piksel uzayında] + RandomHorizontalFlip(0.5). NHWC uint8."""
+    """RandomCrop(32, padding=4) [zero padding, in pixel space] + RandomHorizontalFlip(0.5). NHWC uint8."""
     B = xb_u8.shape[0]
     dev = xb_u8.device
     xp = torch.nn.functional.pad(xb_u8, (0, 0, 4, 4, 4, 4))           # (B,40,40,3)
@@ -100,11 +100,11 @@ def main():
     set_seed(args.seed)
     out_ckpt = os.path.join(CKPT_DIR, f"resnet18_cifar10_seed{args.seed}.pth")
     if os.path.exists(out_ckpt) and not args.overwrite:
-        print(f"[DUR] {out_ckpt} zaten var. Dondurulmuş checkpoint'lerin üzerine yazılmaz (--overwrite).")
+        print(f"[STOP] {out_ckpt} already exists. Frozen checkpoints are not overwritten (--overwrite).")
         return
 
     xtr_all, ytr_all = load_cifar10_train()
-    tr_idx, va_idx = split_indices(ytr_all, args.seed)          # orijinal ile aynı 45k/5k ayrımı
+    tr_idx, va_idx = split_indices(ytr_all, args.seed)          # same 45k/5k split as the original
     xte, yte = load_cifar10_test()
     to = lambda a: torch.from_numpy(a).to(device)  # noqa: E731
     x_tr, y_tr = to(xtr_all[tr_idx]), to(ytr_all[tr_idx])
@@ -149,8 +149,8 @@ def main():
             hist["val_loss"].append(va_loss)
             hist["val_acc"].append(va_acc)
             hist["lr"].append(sched.get_last_lr()[0])
-            print(f"[seed {args.seed}] epok {ep:2d}/{args.epochs} | train {100.0*correct/n:5.2f}% | "
-                  f"val {va_acc:5.2f}% | {(time.time()-t0)/60:5.1f} dk | termal {guard.level}", flush=True)
+            print(f"[seed {args.seed}] epoch {ep:2d}/{args.epochs} | train {100.0*correct/n:5.2f}% | "
+                  f"val {va_acc:5.2f}% | {(time.time()-t0)/60:5.1f} min | thermal {guard.level}", flush=True)
             if va_acc > best_val:
                 best_val, best_epoch = va_acc, ep
                 torch.save({"epoch": ep, "model_state_dict": model.state_dict(),
@@ -167,7 +167,7 @@ def main():
                  "torch": torch.__version__, "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu"})
     with open(os.path.join(LOGS_DIR, f"train_curves_seed{args.seed}.json"), "w", encoding="utf-8") as f:
         json.dump(hist, f, indent=2)
-    print(f"[seed {args.seed}] BİTTİ | en iyi val {best_val:.2f}% (epok {best_epoch}) | temiz test {test_acc:.2f}%")
+    print(f"[seed {args.seed}] DONE | best val {best_val:.2f}% (epoch {best_epoch}) | clean test {test_acc:.2f}%")
 
 
 if __name__ == "__main__":

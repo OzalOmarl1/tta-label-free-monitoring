@@ -1,5 +1,5 @@
-Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
-[ThermalGuard] başladı | CPU 77.05000000000001 °C (perfcounter_thermalzone) | GPU 49.87 °C | limitler CPU 85.0 / GPU 80.0
+Total jobs: 141 | to do: 141 | device: cuda
+[ThermalGuard] started | CPU 77.05000000000001 °C (perfcounter_thermalzone) | GPU 49.87 °C | limits CPU 85.0 / GPU 80.0
 [   1/141] N64      Source       val                s46 st2026 acc= 94.14   1.3s | GPU 49.72 CPU 77.05000000000001 ok
 [   2/141] N64      BN-adapt     val                s46 st2026 acc= 91.82   1.0s | GPU 49.72 CPU 77.05000000000001 ok
 [   3/141] N64      TENT         val                s46 st2026 acc= 92.42   2.2s | GPU 49.72 CPU 77.05000000000001 ok
@@ -141,4 +141,4 @@ Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
 [ 139/141] iid64    TENT-lr1e-2  jpeg_compression   s46 st2026 acc= 30.14   4.2s | GPU 72.83 CPU 74.05000000000001 ok
 [ 140/141] iid64    TENT-after   cifar10_1          s46 st2026 acc= 84.10   1.3s | GPU 72.64 CPU 74.05000000000001 ok
 [ 141/141] iid64    TENT-lr1e-2  cifar10_1          s46 st2026 acc= 68.50   0.9s | GPU 72.64 CPU 74.05000000000001 ok
-Bitti. Süre 8.1 dk | termal özet: {'n_pauses': 0, 'paused_seconds': 0.0, 'n_warn_sleeps': 1013, 'cpu_limit': 85.0, 'gpu_limit': 80.0, 'cpu_source': 'perfcounter_thermalzone'}
+Done. Time 8.1 min | thermal summary: {'n_pauses': 0, 'paused_seconds': 0.0, 'n_warn_sleeps': 1013, 'cpu_limit': 85.0, 'gpu_limit': 80.0, 'cpu_source': 'perfcounter_thermalzone'}

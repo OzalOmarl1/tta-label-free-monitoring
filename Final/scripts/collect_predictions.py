@@ -1,16 +1,16 @@
 """
-Tüm TTA koşumlarını yürütür ve her koşum için logitleri (float16) kaydeder.
+Executes all TTA runs and saves the logits (float16) of each run.
 
-Çıktı düzeni (Final/results/raw/):
-  {koşul}/{varyant}/{alan}_s{model_tohumu}_st{akış_tohumu}.npz   -> logits, idx (akış sırası)
-  val/N{batch}/{varyant}/s{model_tohumu}.npz                      -> kaynak doğrulama kümesi logitleri
+Output layout (Final/results/raw/):
+  {condition}/{variant}/{domain}_s{model_seed}_st{stream_seed}.npz   -> logits, idx (stream order)
+  val/N{batch}/{variant}/s{model_seed}.npz                           -> source validation set logits
 
-Her koşum: model checkpoint'ten sıfırdan yüklenir (alan başına episodik sıfırlama), akış
-sırasıyla N'lik partiler halinde işlenir; etiketler adaptasyonda KULLANILMAZ.
-Termal koruyucu her partiden önce çağrılır (yalnızca uyku/duraklatma; N değişmez).
-Var olan dosyalar atlanır (kaldığı yerden devam).
+Each run: the model is loaded fresh from the checkpoint (episodic reset per domain) and the
+stream is processed in order in batches of N; labels are NOT USED for adaptation.
+The thermal guard is called before every batch (sleep/pause only; N does not change).
+Existing files are skipped (resumes where it left off).
 
-Kullanım:
+Usage:
   python scripts/collect_predictions.py --plan val main ablation stream
 """
 
@@ -60,7 +60,7 @@ def save(path: str, logits: np.ndarray, order: np.ndarray, meta: dict):
 
 
 def jobs_for(plan: str):
-    """(tür, koşul, varyant, alan, model_tohumu, akış_tohumu) üreteci."""
+    """Generator of (kind, condition, variant, domain, model_seed, stream_seed)."""
     if plan == "val":
         variants = C.MAIN_METHODS + C.ABLATION_VARIANTS
         for bs in sorted({v[1] for v in C.CONDITIONS.values()}):
@@ -98,9 +98,9 @@ def out_path(kind, cond, variant, domain, seed, st):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan", nargs="+", default=["val", "main", "ablation", "stream"])
-    ap.add_argument("--seeds", nargs="*", type=int, default=None, help="yalnızca bu model tohumları")
-    ap.add_argument("--domains", nargs="*", default=None, help="yalnızca bu alanlar (val işleri etkilenmez)")
-    ap.add_argument("--conds", nargs="*", default=None, help="yalnızca bu koşullar")
+    ap.add_argument("--seeds", nargs="*", type=int, default=None, help="only these model seeds")
+    ap.add_argument("--domains", nargs="*", default=None, help="only these domains (val jobs are not affected)")
+    ap.add_argument("--conds", nargs="*", default=None, help="only these conditions")
     args = ap.parse_args()
 
     jobs = [j for p in args.plan for j in jobs_for(p)]
@@ -111,7 +111,7 @@ def main():
     if args.conds:
         jobs = [j for j in jobs if j[0] == "val" or j[1] in args.conds]
     todo = [j for j in jobs if not os.path.exists(out_path(*j))]
-    print(f"Toplam iş: {len(jobs)} | yapılacak: {len(todo)} | cihaz: {DEVICE}", flush=True)
+    print(f"Total jobs: {len(jobs)} | to do: {len(todo)} | device: {DEVICE}", flush=True)
     if not todo:
         return
 
@@ -156,7 +156,7 @@ def main():
     finally:
         guard.stop()
         runlog.close()
-        print(f"Bitti. Süre {(time.time()-t_all)/60:.1f} dk | termal özet: {guard.summary()}", flush=True)
+        print(f"Done. Time {(time.time()-t_all)/60:.1f} min | thermal summary: {guard.summary()}", flush=True)
         with open(os.path.join(LOGS_DIR, "thermal_collect_summary.json"), "a", encoding="utf-8") as f:
             f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "plans": args.plan,
                                 **guard.summary()}) + "\n")

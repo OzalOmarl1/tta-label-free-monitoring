@@ -3,7 +3,7 @@
   "V6_benchmark_tent_bug": {
     "bn_affine_params_in_optimizer": 0,
     "bn_weight_changed_after_step": false,
-    "conclusion": "Optimizer, BN dönüşümünden önceki (artık modelde olmayan) parametreleri tutuyor; benchmark'ta TENT hiçbir parametreyi güncellemiyor (yalnızca ileri+geri geçiş süresi ölçülüyor)."
+    "conclusion": "The optimizer holds the parameters from before the BN conversion (no longer in the model); in the benchmark TENT updates no parameters (only forward+backward pass time is measured)."
   },
   "V5_report_numbers": {
     "mean_recompute_issues": [],
@@ -35,7 +35,7 @@
     "contrast_mean_pixel_corr_with_clean": 0.8079,
     "jpeg_compression_mean_pixel_corr_with_clean": 0.975,
     "gaussian_noise_residual_std_unclipped_pixels": 0.0995,
-    "note": "CIFAR-10-C şiddet 5 Gauss gürültüsü için Hendrycks & Dietterich kodunda σ=0.10'dur; kalıntı std'nin ≈0.10 olması dilimin şiddet 5 olduğuyla tutarlıdır (resmi Zenodo sağlama toplamı ile birebir doğrulama: DOĞRULANAMADI).",
+    "note": "For CIFAR-10-C severity-5 Gaussian noise the Hendrycks & Dietterich code uses σ=0.10; a residual std of ≈0.10 is consistent with the slice being severity 5 (exact verification against the official Zenodo checksum: COULD NOT BE VERIFIED).",
     "cifar10_1_shape": [
       2000,
       32,

@@ -1,17 +1,17 @@
 """
-Faz 1 Revize Deney Yürütücüsü:
-CIFAR-10-C (Şiddet 5) Üzerinde Source, BN-adapt ve TENT (N=64, 3 Bağımsız Tohum)
+Phase 1 Revised Experiment Runner:
+Source, BN-adapt and TENT on CIFAR-10-C (Severity 5) (N=64, 3 Independent Seeds)
 
-METODOLOJİK DÜZELTME (Tasarım Kusuru Giderildi):
-- Her tohum (Seed 42, 43, 44) bağımsız olarak eğitilmiş kendi kaynak modelini
-  (resnet18_cifar10_seed{seed}.pth) ve kendi test akış sırasını kullanır.
-- Bütünlük Kontrolü: 3 modelin SHA256 özetleri checkpoint_hashes.json üzerinden doğrulanır.
-- İstatistiksel Analiz:
-  * Eşleştirilmiş farklar: Delta = TENT - BN-adapt
-  * İki aşamalı kümeleme bootstrap (two-stage cluster bootstrap) ile %95 güven aralıkları
-    (Aşama 1: Tohumlar, Aşama 2: Tohum içi bozulmalar/örnekler).
-  * 3 tohumla güven aralıklarının yaklaşık ve yalnızca gösterge niteliğinde olduğu notu.
-  * Contrast ve JPEG anomalilerinde nedensel yorum yapılmaz (nedeni bilinmeyen gözlem).
+METHODOLOGICAL FIX (design flaw removed):
+- Each seed (Seed 42, 43, 44) uses its own independently trained source model
+  (resnet18_cifar10_seed{seed}.pth) and its own test stream order.
+- Integrity check: the SHA256 digests of the 3 models are verified against checkpoint_hashes.json.
+- Statistical analysis:
+  * Paired differences: Delta = TENT - BN-adapt
+  * 95% confidence intervals via a two-stage cluster bootstrap
+    (stage 1: seeds, stage 2: corruptions/samples within a seed).
+  * A note that with 3 seeds the confidence intervals are approximate and indicative only.
+  * No causal interpretation of the Contrast and JPEG anomalies (observation of unknown cause).
 """
 
 import os
@@ -41,17 +41,17 @@ BATCH_SIZE = 64
 
 
 def verify_all_checkpoints():
-    assert os.path.exists(HASH_LOG_PATH), "Hash kayıt dosyası bulunamadı!"
+    assert os.path.exists(HASH_LOG_PATH), "Hash record file not found!"
     with open(HASH_LOG_PATH, "r", encoding="utf-8") as f:
         meta = json.load(f)
 
     for seed, ckpt_path in CHECKPOINTS.items():
-        assert os.path.exists(ckpt_path), f"Checkpoint bulunamadı: {ckpt_path}"
+        assert os.path.exists(ckpt_path), f"Checkpoint not found: {ckpt_path}"
         actual_hash = hashlib.sha256(open(ckpt_path, "rb").read()).hexdigest()
         expected_hash = meta[f"seed{seed}"]["sha256"]
         if actual_hash != expected_hash:
-            raise ValueError(f"Seed {seed} hash uyuşmazlığı! Beklenen: {expected_hash}, Bulunan: {actual_hash}")
-        print(f"-> Seed {seed} Checkpoint Doğrulandı: {actual_hash[:16]}... (Clean Acc: %{meta[f'seed{seed}']['clean_test_acc']:.2f})")
+            raise ValueError(f"Seed {seed} hash mismatch! Expected: {expected_hash}, found: {actual_hash}")
+        print(f"-> Seed {seed} Checkpoint verified: {actual_hash[:16]}... (Clean Acc: %{meta[f'seed{seed}']['clean_test_acc']:.2f})")
 
 
 def two_stage_cluster_bootstrap_paired(
@@ -62,7 +62,7 @@ def two_stage_cluster_bootstrap_paired(
     random_seed: int = 42,
 ) -> tuple:
     """
-    Eşleştirilmiş farklar (Delta = TENT - BN-adapt) için iki aşamalı kümeleme bootstrap.
+    Two-stage cluster bootstrap for paired differences (Delta = TENT - BN-adapt).
     tent_matrix: (n_seeds, n_corruptions)
     bn_matrix: (n_seeds, n_corruptions)
     """
@@ -72,11 +72,11 @@ def two_stage_cluster_bootstrap_paired(
 
     boot_means = []
     for _ in range(n_boot):
-        # Aşama 1: Tohumları yeniden örnekle (kümeler)
+        # Stage 1: resample seeds (clusters)
         seed_idx = rng.choice(n_seeds, size=n_seeds, replace=True)
         sampled_cluster = diff_matrix[seed_idx, :]  # (n_seeds, n_corruptions)
 
-        # Aşama 2: Küme içi bozulmaları yeniden örnekle
+        # Stage 2: resample corruptions within the cluster
         corrupt_idx = rng.choice(n_corruptions, size=n_corruptions, replace=True)
         boot_sample = sampled_cluster[:, corrupt_idx]
 
@@ -90,23 +90,23 @@ def two_stage_cluster_bootstrap_paired(
 
 def run_phase1_independent_seeds():
     print("=" * 80)
-    print("FAZ 1 REVIZE: CIFAR-10-C (ŞİDDET 5) BAĞIMSIZ MODEL TOHUMLARIYLA TTA")
-    print(f"Tohumlar: {SEEDS} (Her tohum bağımsız eğitilmiş kendi modelini kullanır)")
+    print("PHASE 1 REVISED: CIFAR-10-C (SEVERITY 5) TTA WITH INDEPENDENT MODEL SEEDS")
+    print(f"Seeds: {SEEDS} (each seed uses its own independently trained model)")
     print("=" * 80)
 
-    # 1. Bütünlük doğrulaması
-    print("\n[Adım 1/3] 3 Bağımsız Kontrol Noktasının SHA256 Hash'leri Doğrulanıyor...")
+    # 1. Integrity verification
+    print("\n[Step 1/3] Verifying the SHA256 hashes of the 3 independent checkpoints...")
     verify_all_checkpoints()
 
-    # 2. Deney koğumları (15 bozulma x 3 yöntem x 3 bağımsız tohum = 135 koğum)
-    print("\n[Adım 2/3] Deneyler yürütülüyor...")
+    # 2. Experiment runs (15 corruptions x 3 methods x 3 independent seeds = 135 runs)
+    print("\n[Step 2/3] Running experiments...")
     results = []
     total_runs = len(CORRUPTIONS) * len(METHODS) * len(SEEDS)
     current_run = 0
     t_start_total = time.time()
 
     for corruption in CORRUPTIONS:
-        print(f"\n--- Bozulma: {corruption.upper()} (Şiddet 5) ---")
+        print(f"\n--- Corruption: {corruption.upper()} (Severity 5) ---")
         for method in METHODS:
             for seed in SEEDS:
                 current_run += 1
@@ -124,14 +124,14 @@ def run_phase1_independent_seeds():
                 results.append(res)
                 print(
                     f"[{current_run:3d}/{total_runs:3d}] {method:10s} | Seed {seed} (Model+Stream) | "
-                    f"Doğruluk: %{res['accuracy']:5.2f} | ECE: %{res['ece']:5.2f} | Süre: {dt:.2f}s"
+                    f"Accuracy: %{res['accuracy']:5.2f} | ECE: %{res['ece']:5.2f} | Time: {dt:.2f}s"
                 )
 
     total_duration = time.time() - t_start_total
-    print(f"\nTüm koğumlar tamamlandı! Toplam süre: {total_duration/60:.2f} dakika.")
+    print(f"\nAll runs finished! Total time: {total_duration/60:.2f} minutes.")
 
-    # 3. İstatistiksel Analiz: Eşleştirilmiş Farklar ve Kümeleme Bootstrap CIs
-    print("\n[Adım 3/3] İstatistiksel analiz ve eşleştirilmiş farklar hesaplanıyor...")
+    # 3. Statistical analysis: paired differences and cluster bootstrap CIs
+    print("\n[Step 3/3] Computing statistical analysis and paired differences...")
 
     summary_by_corruption = {}
     n_corruptions = len(CORRUPTIONS)
@@ -168,7 +168,7 @@ def run_phase1_independent_seeds():
                 "seed_accs": accs,
             }
 
-        # Eşleştirilmiş fark: Delta = TENT - BN-adapt (her tohum için kendi modeliyle)
+        # Paired difference: Delta = TENT - BN-adapt (each seed with its own model)
         c_deltas = tent_grid[:, c_idx] - bn_grid[:, c_idx]
         delta_mean = round(float(np.mean(c_deltas)), 2)
         delta_std = round(float(np.std(c_deltas)), 2)
@@ -180,11 +180,11 @@ def run_phase1_independent_seeds():
             "seed_deltas": [round(float(d), 2) for d in c_deltas],
         }
 
-    # İki Aşamalı Kümeleme Bootstrap: Genel Eşleştirilmiş Fark
+    # Two-stage cluster bootstrap: overall paired difference
     overall_delta_ci = two_stage_cluster_bootstrap_paired(tent_grid, bn_grid, n_boot=2000, ci=0.95, random_seed=42)
     overall_mean_delta = round(float(np.mean(tent_grid - bn_grid)), 2)
 
-    # Aile bazlı özetler
+    # Per-family summaries
     family_summary = {}
     for fam_name, fam_corruptions in CORRUPTION_FAMILIES.items():
         family_summary[fam_name] = {}
@@ -195,7 +195,7 @@ def run_phase1_independent_seeds():
         fam_delta = np.mean(tent_grid[:, fam_indices] - bn_grid[:, fam_indices])
         family_summary[fam_name]["delta_tent_minus_bn"] = round(float(fam_delta), 2)
 
-    # Genel ortalama
+    # Overall mean
     overall_summary = {}
     for m in METHODS:
         all_accs = [summary_by_corruption[c][m]["mean_acc"] for c in CORRUPTIONS]
@@ -209,7 +209,7 @@ def run_phase1_independent_seeds():
     overall_summary["paired_delta_tent_minus_bn"] = {
         "mean_delta": overall_mean_delta,
         "two_stage_cluster_bootstrap_ci_95": list(overall_delta_ci),
-        "ci_caveat": "3 tohum kullanıldığından güven aralıkları yaklaşık ve yalnızca gösterge niteliğindedir (indicative only).",
+        "ci_caveat": "With only 3 seeds, the confidence intervals are approximate and indicative only.",
     }
 
     output_payload = {
@@ -238,7 +238,7 @@ def run_phase1_independent_seeds():
     with open(RESULTS_PATH, "w", encoding="utf-8") as f:
         json.dump(output_payload, f, indent=2)
 
-    print(f"\nTüm revize Faz 1 sonuçları kaydedildi -> {RESULTS_PATH}")
+    print(f"\nAll revised Phase 1 results saved -> {RESULTS_PATH}")
     return output_payload
 
 

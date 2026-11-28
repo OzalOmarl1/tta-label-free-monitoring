@@ -1,11 +1,11 @@
 """
-Faz 0 Kapsamlı Donanım Kıyaslama Betiği: Source, BN-adapt ve TENT (RTX 4050 GPU)
+Phase 0 Comprehensive Hardware Benchmark Script: Source, BN-adapt and TENT (RTX 4050 GPU)
 
-Ölçülen Değerler:
-- Yalnızca GPU çekirdeği değil, Uçtan Uca Süre (End-to-End Time: Veri yükleme + İleri/Geri Yayılım + Metrik Hesabı).
-- Parti boyutları: N in {1, 2, 4, 8, 16, 64}.
-- Yöntemler: Source, BN-adapt, TENT (N=1 için özdeş BlendedBatchNorm2d fallback).
-- 10.000 test örneği üzerinde tam akış.
+Measured quantities:
+- End-to-end time, not just the GPU kernel (data loading + forward/backward pass + metric computation).
+- Batch sizes: N in {1, 2, 4, 8, 16, 64}.
+- Methods: Source, BN-adapt, TENT (identical BlendedBatchNorm2d fallback for N=1).
+- A full stream over 10,000 test samples.
 """
 
 import os
@@ -24,7 +24,7 @@ from src.methods.tent import TentAdapter, collect_tent_params
 
 def benchmark_end_to_end():
     if not torch.cuda.is_available():
-        print("[HATA] CUDA uyumlu GPU bulunamadı!")
+        print("[ERROR] No CUDA-capable GPU found!")
         sys.exit(1)
 
     device = torch.device("cuda:0")
@@ -32,16 +32,16 @@ def benchmark_end_to_end():
     total_vram_gb = torch.cuda.get_device_properties(device).total_memory / (1024**3)
 
     print("=" * 80)
-    print("FAZ 0 KAPSAMLI DONANIM VE UÇTAN UCA SÜRE KIYASLAMASI (RTX 4050 GPU)")
-    print(f"GPU: {gpu_name} (Toplam VRAM: {total_vram_gb:.2f} GB)")
-    print("Ölçüm: Veri Yükleme + Model İleri/Geri Yayılımı + Top-1 Hata / Doğruluk Metriği")
+    print("PHASE 0 COMPREHENSIVE HARDWARE AND END-TO-END TIME BENCHMARK (RTX 4050 GPU)")
+    print(f"GPU: {gpu_name} (Total VRAM: {total_vram_gb:.2f} GB)")
+    print("Measurement: data loading + model forward/backward pass + top-1 error / accuracy metric")
     print("=" * 80)
 
     total_test_samples = 10000
     batch_sizes = [1, 2, 4, 8, 16, 64]
     methods = ["Source", "BN-adapt", "TENT"]
 
-    # 10.000 test örneği
+    # 10,000 test samples
     synthetic_images = torch.randn(total_test_samples, 3, 32, 32, dtype=torch.float32)
     synthetic_labels = torch.randint(0, 10, (total_test_samples,), dtype=torch.int64)
     dataset = TensorDataset(synthetic_images, synthetic_labels)
@@ -55,12 +55,12 @@ def benchmark_end_to_end():
 
     for method_name in methods:
         results["measurements"][method_name] = {}
-        print(f"\n==================== YÖNTEM: {method_name} ====================")
+        print(f"\n==================== METHOD: {method_name} ====================")
 
         for bsz in batch_sizes:
             loader = DataLoader(dataset, batch_size=bsz, shuffle=False)
 
-            # Temiz kaynak modeli başlat
+            # Initialize a clean source model
             torch.cuda.empty_cache()
             torch.cuda.reset_peak_memory_stats(device)
             base_model = get_cifar_resnet18(num_classes=10).to(device)
@@ -70,13 +70,13 @@ def benchmark_end_to_end():
             elif method_name == "BN-adapt":
                 adapter = BNAdaptAdapter(base_model, blend_lambda=0.9)
             elif method_name == "TENT":
-                # TENT optimizasyonu
-                # DÜZELTME (AUDIT A4): Optimizer BN dönüşümünden ÖNCE model.parameters() ile kurulunca
-                # yeni BlendedBatchNorm2d afin parametrelerini içermiyordu => TENT hiç güncellenmiyordu.
-                # optimizer=None ile TentAdapter, dönüşümden SONRA doğru parametreleri toplar.
+                # TENT optimization
+                # FIX (AUDIT A4): When the optimizer was built with model.parameters() BEFORE the BN conversion,
+                # it did not contain the new BlendedBatchNorm2d affine parameters => TENT never updated anything.
+                # With optimizer=None, TentAdapter collects the correct parameters AFTER the conversion.
                 adapter = TentAdapter(base_model, optimizer=None, lr=1e-3, steps=1, blend_lambda=0.9)
 
-            # Isınma (Warm-up)
+            # Warm-up
             warm_loader = DataLoader(dataset, batch_size=bsz, shuffle=False)
             for i, (imgs, _) in enumerate(warm_loader):
                 if i >= 2:
@@ -86,8 +86,8 @@ def benchmark_end_to_end():
             torch.cuda.synchronize()
             torch.cuda.reset_peak_memory_stats(device)
 
-            # UÇTAN UCA SÜRE (End-to-End Time) ÖLÇÜMÜ:
-            # Zamanlayıcı veri çekme döngüsünden önce başlar, metrik toplamından sonra biter
+            # END-TO-END TIME MEASUREMENT:
+            # The timer starts before the data-fetch loop and stops after the metric accumulation
             start_wall_time = time.perf_counter()
             correct_count = 0
             total_count = 0
@@ -98,7 +98,7 @@ def benchmark_end_to_end():
 
                 preds = adapter.adapt_and_predict(imgs)
                 
-                # Metrik hesaplama (Top-1 Accuracy)
+                # Metric computation (top-1 accuracy)
                 predicted_classes = preds.argmax(dim=-1)
                 correct_count += (predicted_classes == lbls).sum().item()
                 total_count += lbls.size(0)
@@ -111,8 +111,8 @@ def benchmark_end_to_end():
             throughput = total_test_samples / elapsed_wall_s
 
             print(
-                f"  N = {bsz:2d} | Uçtan Uca: {elapsed_wall_s:6.2f} sn ({elapsed_wall_s/60:4.2f} dk) | "
-                f"Hız: {throughput:6.1f} örn/sn | Tepe VRAM: {peak_vram_mb:5.1f} MB"
+                f"  N = {bsz:2d} | End-to-end: {elapsed_wall_s:6.2f} s ({elapsed_wall_s/60:4.2f} min) | "
+                f"Speed: {throughput:6.1f} samples/s | Peak VRAM: {peak_vram_mb:5.1f} MB"
             )
 
             results["measurements"][method_name][f"N_{bsz}"] = {
@@ -128,7 +128,7 @@ def benchmark_end_to_end():
         json.dump(results, f, indent=2, ensure_ascii=False)
 
     print("\n" + "=" * 80)
-    print(f"Uçtan uca kıyaslama tamamlandı. Sonuçlar kaydedildi -> {out_file}")
+    print(f"End-to-end benchmark finished. Results saved -> {out_file}")
     print("=" * 80)
 
 

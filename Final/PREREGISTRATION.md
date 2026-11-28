@@ -1,60 +1,60 @@
-# Ön Kayıt (Pre-registration) — Ana deneyler koşturulmadan önce yazılmıştır
+# Preregistration — Written before the main experiments were run
 
-**Tarih:** 2026-11-08 (ana deneyler ve ek modeller [seed 45, 46] tamamlanmadan önce)
-**Proje:** Etiketli Veri Olmadan Adapte Edilmiş Modele Güvenebilir miyiz? TTA Sonrası Etiketsiz Doğruluk Tahmin Edicilerinin Geçerliliği
+**Date:** 2026-11-08 (before the main experiments and the additional models [seed 45, 46] were completed)
+**Project:** Can We Trust the Adapted Model Without Labels? Validity of Label-Free Accuracy Estimators after TTA
 
-## Şeffaflık notu
-Faz-1 pilotunda (orijinal konu) CIFAR-10-C şiddet-5 üzerinde Source/BN-adapt/TENT doğrulukları ve ECE
-değerleri görülmüştür (TENT ECE ≈ BN-adapt ECE). Bu nedenle H1 tamamen "kör" değildir. H2–H5 ile ilgili
-hiçbir ölçüm (tahmin edici hataları, uyuşma, kapı pişmanlığı, i.i.d. olmayan akış, N=16) bu yazı
-yazılırken mevcut değildir.
+## Transparency note
+In the Phase-1 pilot (original topic), the Source/BN-adapt/TENT accuracies and ECE values on CIFAR-10-C severity 5
+were seen (TENT ECE ≈ BN-adapt ECE). H1 is therefore not completely "blind". None of the measurements related
+to H2–H5 (estimator errors, agreement, gate regret, non-i.i.d. stream, N=16) were available at the time
+of writing.
 
-## Birimler ve tasarım
-* 5 bağımsız kaynak model (tohum 42–46), 17 alan (temiz, 15× CIFAR-10-C şiddet 5, CIFAR-10.1),
-  3 yöntem (Source, BN-adapt, TENT [Adam, lr=1e-3, 1 adım, resmi tahmin protokolü]),
-  3 koşul: `iid64` (ana), `sorted64` (etiket-sıralı, i.i.d. olmayan akış), `iid16`.
-* Tüm modeller aynı akışı görür (akış tohumu 2026); akış-sırası varyansı ayrı ablasyonda ölçülür.
-* İstatistiksel birim: **alan** (n = 16 kaymalı alan; temiz alan ayrıca raporlanır). Tohumlar alan içinde
-  ortalanır (sahte tekrar/pseudo-replication önlenir); tohumlar arası std ayrıca raporlanır.
-* Testler: iki yönlü Wilcoxon işaretli sıra testi, Holm düzeltmesi (her hipotez ailesi içinde), α = 0.05.
-  Etki büyüklüğü: eşleştirilmiş sıra-biserial korelasyon. GA: alan→tohum hiyerarşik bootstrap (10.000).
+## Units and design
+* 5 independent source models (seeds 42–46), 17 domains (clean, 15× CIFAR-10-C severity 5, CIFAR-10.1),
+  3 methods (Source, BN-adapt, TENT [Adam, lr=1e-3, 1 step, official prediction protocol]),
+  3 conditions: `iid64` (main), `sorted64` (label-sorted, non-i.i.d. stream), `iid16`.
+* All models see the same stream (stream seed 2026); stream-order variance is measured in a separate ablation.
+* Statistical unit: **domain** (n = 16 shifted domains; the clean domain is reported separately). Seeds are averaged
+  within a domain (pseudo-replication is avoided); the across-seed std is reported separately.
+* Tests: two-sided Wilcoxon signed-rank test, Holm correction (within each hypothesis family), α = 0.05.
+  Effect size: matched-pairs rank-biserial correlation. CI: domain→seed hierarchical bootstrap (10,000).
 
-## Hipotezler
-* **H1 (Kalibrasyon):** `iid64`'te kaymalı alanlarda TENT'in aşırı güveni (ortalama güven − doğruluk),
-  BN-adapt'ınkinden büyüktür. Test: Wilcoxon (TENT vs BN-adapt), n=16.
-* **H2 (Tahmin edici geçerliliği):** Kaynak-referanslı güven tabanlı tahmin edicilerin (AC, AC-TS, DoC,
-  ATC-MC, ATC-NE) mutlak tahmin hatası, TENT ile adapte edilmiş modelde BN-adapt'a göre daha büyüktür.
-  Test: her tahmin edici için Wilcoxon (|hata|_TENT vs |hata|_BN), n=16, Holm (5 test).
-* **H3 (Uyuşma sağlamlığı):** Bağımsız modeller arası uyuşmaya dayalı GDE tahmin edicisinin MAE'si, adapte
-  edilmiş modellerde (BN-adapt ve TENT) en iyi güven tabanlı tahmin edicinin MAE'sinden düşüktür.
-  "En iyi" tahmin edici, *temiz doğrulama kümesindeki* değil, test alanlarındaki ortalama MAE ile seçildiğinden
-  bu karşılaştırma GDE aleyhine muhafazakârdır. Test: Wilcoxon, n=16, Holm (2 test).
-* **H4 (i.i.d. olmayan akış):** `sorted64` koşulunda BN-adapt ve TENT, Source'un altına düşer ve
-  güven tabanlı tahmin edicilerin MAE'si `iid64`'e göre artar. Test: Wilcoxon, n=16.
-* **H5 (Etiketsiz uyarlama kapısı):** Her (koşul, alan, model) için {Source, BN-adapt, TENT} içinden
-  tahmini doğruluğu en yüksek olanı seçen kapı, en iyi *sabit* politikadan (koşullar üzerinden havuzlanmış)
-  daha düşük ortalama pişmanlığa (oracle − seçilen doğruluk) sahiptir. Test: Wilcoxon, n = 3 koşul × 16 alan = 48 (sapma sonrası: 2 koşul × 16 = 32; bkz. Sapmalar).
+## Hypotheses
+* **H1 (Calibration):** In `iid64`, on the shifted domains, TENT's overconfidence (mean confidence − accuracy)
+  is larger than BN-adapt's. Test: Wilcoxon (TENT vs BN-adapt), n=16.
+* **H2 (Estimator validity):** The absolute estimation error of source-referenced confidence-based estimators (AC, AC-TS, DoC,
+  ATC-MC, ATC-NE) is larger for the TENT-adapted model than for BN-adapt.
+  Test: Wilcoxon for each estimator (|error|_TENT vs |error|_BN), n=16, Holm (5 tests).
+* **H3 (Agreement robustness):** The MAE of the GDE estimator, based on agreement between independent models, is lower for the
+  adapted models (BN-adapt and TENT) than the MAE of the best confidence-based estimator.
+  Because the "best" estimator is selected by the mean MAE on the test domains, not on the *clean validation set*,
+  this comparison is conservative against GDE. Test: Wilcoxon, n=16, Holm (2 tests).
+* **H4 (Non-i.i.d. stream):** In the `sorted64` condition, BN-adapt and TENT fall below Source, and
+  the MAE of the confidence-based estimators increases relative to `iid64`. Test: Wilcoxon, n=16.
+* **H5 (Label-free adapt-or-not gate):** For each (condition, domain, model), a gate that selects, from {Source, BN-adapt, TENT},
+  the one with the highest estimated accuracy has a lower mean regret (oracle − selected accuracy) than the best *fixed* policy
+  (pooled over conditions). Test: Wilcoxon, n = 3 conditions × 16 domains = 48 (after deviation: 2 conditions × 16 = 32; see Deviations).
 
-**Ek netleştirme (analiz kodu yazılırken, hiçbir kapı/tahmin edici sonucu görülmeden eklendi):**
-H5'teki *birincil* kapı GDE (uyuşma) tahminlerini kullanır; diğer tahmin edicilerle kurulan kapılar
-keşifseldir. H3'teki "en iyi güven tabanlı tahmin edici", 5 tahmin edici × 2 referans türü (kaynak / eşleşik)
-= 10 aday arasından test MAE'si en düşük olandır. H4 için birincil ölçüm: (i) BN-adapt ve TENT doğruluğu
-vs Source, (ii) 5 güven tabanlı tahmin edicinin (kaynak referanslı) ortalama |hata|'sı `sorted64` vs `iid64`;
-bu 4 test birlikte Holm ile düzeltilir.
+**Additional clarification (added while writing the analysis code, before any gate/estimator result was seen):**
+The *primary* gate in H5 uses the GDE (agreement) estimates; gates built with the other estimators are
+exploratory. The "best confidence-based estimator" in H3 is the one with the lowest test MAE among
+5 estimators × 2 reference types (source / matched) = 10 candidates. Primary measurement for H4: (i) BN-adapt and TENT accuracy
+vs Source, (ii) mean |error| of the 5 confidence-based estimators (source-referenced) `sorted64` vs `iid64`;
+these 4 tests are Holm-corrected together.
 
-## Karar kuralı
-Holm-düzeltilmiş p < 0.05 **ve** etki yönü hipotezle uyumlu → "desteklendi"; p ≥ 0.05 → "desteklenmedi
-(kanıt yetersiz)"; anlamlı ve ters yön → "çürütüldü". Tüm sonuçlar (olumsuz olanlar dahil) raporlanır.
+## Decision rule
+Holm-corrected p < 0.05 **and** effect direction consistent with the hypothesis → "supported"; p ≥ 0.05 → "not supported
+(insufficient evidence)"; significant and in the opposite direction → "refuted". All results (including negative ones) are reported.
 
-## Keşifsel (exploratory) analizler
-TENT öğrenme oranı (1e-4, 1e-2), orijinal koddaki "güncelleme-sonrası tahmin" protokolü, referans türü
-(kaynak model vs yöntemle eşleşik doğrulama), akış sırası varyansı, sınıf bazlı hata analizi.
+## Exploratory analyses
+TENT learning rate (1e-4, 1e-2), the "post-update prediction" protocol of the original code, reference type
+(source model vs method-matched validation), stream-order variance, per-class error analysis.
 
-## Sapmalar (Deviations) — 2026-11-08, hiçbir hipotez sonucu analiz edilmeden önce
-1. **`iid16` koşulu kapsamdan çıkarıldı.** Neden: Dizüstü bilgisayarda CPU ve GPU ortak soğutmayı paylaştığı için
-   termal koruyucu (CPU 85 °C / GPU 80 °C) iş yükünü sık sık duraklattı; tam plan ~10 saat sürecekti. N=16 TENT
-   koşumları en pahalı kalemdi. Sonuç: H1–H4 zaten `iid64`/`sorted64` üzerinde tanımlıdır; **H5 havuzu 3 yerine
-   2 koşul × 16 alan = 32 birim** üzerinden test edilir.
-2. **TENT lr=1e-4 ablasyonu çıkarıldı** (keşifsel; lr=1e-2 ve güncelleme-sonrası tahmin ablasyonları korunur).
-3. **Akış-sırası ablasyonundan Source çıkarıldı** (Source tahmini akış sırasından matematiksel olarak bağımsızdır).
-Bu sapmalar yazıldığında yalnızca seed 42–44 için iid64 koşulunun ilk ~80 koşumu mevcuttu ve hiçbiri analiz edilmemişti.
+## Deviations — 2026-11-08, before any hypothesis result was analyzed
+1. **The `iid16` condition was removed from scope.** Reason: Because the CPU and GPU share cooling on the laptop,
+   the thermal guard (CPU 85 °C / GPU 80 °C) frequently paused the workload; the full plan would have taken ~10 hours. The N=16 TENT
+   runs were the most expensive item. Consequence: H1–H4 are already defined on `iid64`/`sorted64`; **the H5 pool is tested over
+   2 conditions × 16 domains = 32 units instead of 3**.
+2. **The TENT lr=1e-4 ablation was removed** (exploratory; the lr=1e-2 and post-update prediction ablations are kept).
+3. **Source was removed from the stream-order ablation** (the Source prediction is mathematically independent of stream order).
+When these deviations were written, only the first ~80 runs of the iid64 condition for seeds 42–44 were available, and none of them had been analyzed.

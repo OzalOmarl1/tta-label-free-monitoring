@@ -1,4 +1,4 @@
-politika,iid64,sorted64,tüm koşullar
+policy,iid64,sorted64,all conditions
 always_Source,23.70 ± 0.37,0.00 ± 0.00,11.85 ± 0.18
 always_BN-adapt,3.41 ± 0.31,35.34 ± 0.56,19.38 ± 0.39
 always_TENT,0.21 ± 0.06,36.59 ± 0.35,18.40 ± 0.16

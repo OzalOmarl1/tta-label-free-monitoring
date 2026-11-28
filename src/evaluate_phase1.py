@@ -1,17 +1,17 @@
 """
-Faz 1: CIFAR-10-C (Şiddet 5) Üzerinde Source, BN-adapt ve TENT Değerlendirme Betiği
+Phase 1: Source, BN-adapt and TENT Evaluation Script on CIFAR-10-C (Severity 5)
 
-Protokol:
-- Veri Kümesi: CIFAR-10-C, Şiddet 5 (15 bozulma türü, 10.000 test örneği/bozulma)
-- Yöntemler:
-  1. Source (Adaptasyonsuz dondurulmuş kaynak ResNet-18)
-  2. BN-adapt (Test anında anlık parti istatistikleri ile BN güncelleme)
-  3. TENT (Entropi minimizasyonu ile BN afin parametreleri güncelleme, lr=1e-3 [VERIFY])
-- Parti Boyutu: N = 64
-- Tohumlar (Seeds): 42, 43, 44 (Veri akış permütasyon tohumları)
-- Episodik Sıfırlama: Her bozulma ve her tohum koğumundan önce model orijinal
-  dondurulmuş kontrol noktasına sıfırlanır.
-- Bütünlük Denetimi: SHA256 hash doğrulaması, gradyan izolasyonu, etiket sızıntısı kontrolü.
+Protocol:
+- Dataset: CIFAR-10-C, Severity 5 (15 corruption types, 10,000 test samples per corruption)
+- Methods:
+  1. Source (frozen source ResNet-18, no adaptation)
+  2. BN-adapt (BN update with current-batch statistics at test time)
+  3. TENT (BN affine parameter update via entropy minimization, lr=1e-3 [VERIFY])
+- Batch size: N = 64
+- Seeds: 42, 43, 44 (data stream permutation seeds)
+- Episodic reset: before every corruption and every seed run, the model is reset to the
+  original frozen checkpoint.
+- Integrity audit: SHA256 hash verification, gradient isolation, label-leakage check.
 """
 
 import os
@@ -33,7 +33,7 @@ from src.data.cifar10_c import CORRUPTIONS, CORRUPTION_FAMILIES, get_cifar10_c_d
 
 def compute_ece(probs: torch.Tensor, targets: torch.Tensor, n_bins: int = 15) -> float:
     """
-    Beklenen Kalibrasyon Hatası (Expected Calibration Error - ECE) hesaplar.
+    Computes the Expected Calibration Error (ECE).
     """
     confidences, predictions = torch.max(probs, dim=1)
     accuracies = predictions.eq(targets)
@@ -59,10 +59,10 @@ def compute_ece(probs: torch.Tensor, targets: torch.Tensor, n_bins: int = 15) ->
 def verify_checkpoint_integrity(checkpoint_path: str, hash_log_path: str = "results/logs/checkpoint_hashes.json",
                                 seed: int = None) -> str:
     """
-    Kontrol noktasının SHA256 hash değerini doğrular.
+    Verifies the checkpoint's SHA256 hash.
     """
-    assert os.path.exists(checkpoint_path), f"Checkpoint bulunamadı: {checkpoint_path}"
-    assert os.path.exists(hash_log_path), f"Hash kayıt dosyası bulunamadı: {hash_log_path}"
+    assert os.path.exists(checkpoint_path), f"Checkpoint not found: {checkpoint_path}"
+    assert os.path.exists(hash_log_path), f"Hash record file not found: {hash_log_path}"
 
     with open(checkpoint_path, "rb") as f:
         actual_hash = hashlib.sha256(f.read()).hexdigest()
@@ -70,8 +70,8 @@ def verify_checkpoint_integrity(checkpoint_path: str, hash_log_path: str = "resu
     with open(hash_log_path, "r", encoding="utf-8") as f:
         meta = json.load(f)
 
-    # DÜZELTME (AUDIT A2): Hash dosyası tohum bazlı ({'seed42': {...}}) formata geçtiği için eski
-    # meta['sha256'] erişimi KeyError veriyordu (run_phase1.py çalışmıyordu).
+    # FIX (AUDIT A2): After the hash file moved to a per-seed format ({'seed42': {...}}), the old
+    # meta['sha256'] access raised KeyError (run_phase1.py did not run).
     if "sha256" in meta:
         expected_hash = meta["sha256"]
     else:
@@ -82,16 +82,16 @@ def verify_checkpoint_integrity(checkpoint_path: str, hash_log_path: str = "resu
         expected_hash = meta[f"seed{seed}"]["sha256"]
     if actual_hash != expected_hash:
         raise ValueError(
-            f"KRİTİK HATA: Checkpoint SHA256 uyuşmazlığı!\n"
-            f"Beklenen: {expected_hash}\n"
-            f"Hesaplanan: {actual_hash}"
+            f"CRITICAL ERROR: Checkpoint SHA256 mismatch!\n"
+            f"Expected: {expected_hash}\n"
+            f"Computed: {actual_hash}"
         )
     return actual_hash
 
 
 def load_clean_model(checkpoint_path: str, device: str = "cuda") -> nn.Module:
     """
-    Temiz kaynak modeli kontrol noktasından yükler.
+    Loads the clean source model from the checkpoint.
     """
     model = get_cifar_resnet18(num_classes=10)
     ckpt = torch.load(checkpoint_path, map_location=device)
@@ -109,24 +109,24 @@ def evaluate_single_run(
     device: str = "cuda",
 ) -> dict:
     """
-    Tek bir (Yöntem, Bozulma, Tohum) koğumu için TTA değerlendirmesi yapar.
+    Runs the TTA evaluation for a single (method, corruption, seed) run.
     """
-    # 1. Her koğumda sıfırdan temiz modeli yükle (Episodik sıfırlama)
+    # 1. Load a fresh clean model for every run (episodic reset)
     model = load_clean_model(checkpoint_path, device=device)
 
-    # 2. Yöntem yöneticisini oluştur
+    # 2. Build the method manager
     if method_name == "Source":
         adapter = SourceAdapter(model)
     elif method_name == "BN-adapt":
         adapter = BNAdaptAdapter(model, blend_lambda=0.9)
     elif method_name == "TENT":
-        # NOT (AUDIT A5): Faz-1 sonuçları 'güncelleme-sonrası tahmin' ile üretildi; yeniden üretilebilirlik için
-        # açıkça korunuyor. Resmi Tent protokolü predict='official' (bkz. Final/ttamon/methods.py).
+        # NOTE (AUDIT A5): Phase 1 results were produced with 'prediction after update'; this is kept explicitly
+        # for reproducibility. The official Tent protocol is predict='official' (see Final/ttamon/methods.py).
         adapter = TentAdapter(model, lr=1e-3, steps=1, blend_lambda=0.9, predict="after_update")
     else:
-        raise ValueError(f"Bilinmeyen yöntem: {method_name}")
+        raise ValueError(f"Unknown method: {method_name}")
 
-    # 3. Belirtilen tohum ile permüte edilmiş veri yükleyicisini al
+    # 3. Get the data loader permuted with the given seed
     loader = get_cifar10_c_dataloader(
         corruption=corruption,
         batch_size=batch_size,
@@ -162,12 +162,12 @@ def evaluate_single_run(
     accuracy = (correct / total) * 100.0
     ece = compute_ece(all_probs, all_targets)
 
-    # Anomali / Sızıntı kontrolü
+    # Anomaly / leakage check
     is_suspicious = False
     suspicion_note = ""
     if accuracy > 92.0 and corruption in ["gaussian_noise", "shot_noise", "impulse_noise"]:
         is_suspicious = True
-        suspicion_note = f"Şiddet 5 gürültüde aşırı yüksek doğruluk (%{accuracy:.2f}) - sızıntı denetimi gerekli."
+        suspicion_note = f"Implausibly high accuracy on severity-5 noise (%{accuracy:.2f}) - leakage audit required."
 
     return {
         "method": method_name,
@@ -184,7 +184,7 @@ def evaluate_single_run(
 
 def compute_bootstrap_ci(data: list, n_boot: int = 1000, ci: float = 0.95, seed: int = 42) -> tuple:
     """
-    Yeniden örnekleme (bootstrap) ile güven aralığı hesaplar.
+    Computes a confidence interval by resampling (bootstrap).
     """
     if len(data) == 0:
         return 0.0, 0.0

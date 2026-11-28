@@ -1,5 +1,5 @@
 """
-EATA için Kaynak Doğrulama Kümesi Üzerinde Fisher Bilgi Matrisi Köşegeni Hesaplama
+Computes the Fisher Information Matrix Diagonal on the Source Validation Set for EATA
 """
 
 import os
@@ -24,11 +24,11 @@ def compute_fisher_diagonal(
     num_samples: int = 2000,
 ) -> dict:
     print("=" * 70)
-    print("EATA İÇİN FISHER BİLGİ DİYAGONALİ HESAPLANIYOR")
-    print(f"Model: {checkpoint_path} | Örnek Sayısı: {num_samples}")
+    print("COMPUTING THE FISHER INFORMATION DIAGONAL FOR EATA")
+    print(f"Model: {checkpoint_path} | Number of samples: {num_samples}")
     print("=" * 70)
 
-    # 1. Modeli yükle ve TENT gibi BN katmanlarını BlendedBatchNorm2d yap
+    # 1. Load the model and convert its BN layers to BlendedBatchNorm2d, as in TENT
     model = get_cifar_resnet18(num_classes=10)
     ckpt = torch.load(checkpoint_path, map_location=device)
     model.load_state_dict(ckpt["model_state_dict"])
@@ -37,9 +37,9 @@ def compute_fisher_diagonal(
     model.eval()
 
     params, param_names = collect_tent_params(model)
-    print(f"Optimize edilecek BN afin parametre sayısı: {len(params)} tensör")
+    print(f"Number of BN affine parameters to optimize: {len(params)} tensors")
 
-    # 2. Kaynak doğrulama (val) kümesini al (eğitim verisi kullanılmaz, leakage yok)
+    # 2. Get the source validation (val) set (no training data is used, no leakage)
     _, val_loader, _ = get_cifar10_dataloaders(data_dir="./data", batch_size=64, seed=42)
 
     fisher_diag = {name: torch.zeros_like(p, device=device) for name, p in zip(param_names, params)}
@@ -53,7 +53,7 @@ def compute_fisher_diagonal(
         imgs, targets = imgs.to(device), targets.to(device)
         b = imgs.size(0)
 
-        # Model tahmini üzerinden ampirik Fisher
+        # Empirical Fisher from the model's predictions
         outputs = model(imgs)
         preds = outputs.argmax(dim=-1)
 
@@ -67,11 +67,11 @@ def compute_fisher_diagonal(
 
         total_processed += b
 
-    # Ortalama al ve normalize et
+    # Average and normalize
     for name in fisher_diag:
         fisher_diag[name] /= total_processed
 
-    # Fisher değerlerini kaydet
+    # Save the Fisher values
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
     torch.save({
         "fisher_diagonal": fisher_diag,
@@ -80,7 +80,7 @@ def compute_fisher_diagonal(
         "checkpoint_path": checkpoint_path,
     }, save_path)
 
-    print(f"Fisher matrisi başarıyla kaydedildi: {save_path}")
+    print(f"Fisher matrix saved successfully: {save_path}")
     return fisher_diag
 
 

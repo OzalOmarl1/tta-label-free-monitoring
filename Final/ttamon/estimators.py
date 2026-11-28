@@ -1,19 +1,19 @@
 """
-Etiketsiz doğruluk tahmin edicileri (label-free accuracy estimators).
+Label-free accuracy estimators.
 
-Hedef alan için YALNIZCA etiketsiz logitler kullanılır. Referans (kalibrasyon) bilgisi,
-kaynak dağılımından ayrılmış etiketli doğrulama kümesinden (5k, eğitimde görülmemiş) gelir.
+ONLY unlabeled logits are used for the target domain. Reference (calibration) information comes
+from a labeled validation set held out from the source distribution (5k, unseen during training).
 
-  AC      : Ortalama güven (Hendrycks & Gimpel, 2017 taban çizgisi).
-  AC-TS   : Doğrulama kümesinde NLL ile öğrenilen sıcaklık ölçekleme sonrası ortalama güven
-            (Guo ve ark., 2017).
-  DoC     : Güven farkı — acc_val - (AC_val - AC_hedef)  (Guillory ve ark., 2021).
-  ATC-MC  : Ortalama eşiklenmiş güven, skor = maksimum olasılık (Garg ve ark., 2022).
-  ATC-NE  : Aynı, skor = negatif entropi (Garg ve ark., 2022).
-  GDE     : Bağımsız eğitilmiş diğer modellerle tahmin uyuşması
-            (Jiang ve ark., 2022; burada aynı TTA yöntemiyle adapte edilmiş modeller arası).
+  AC      : Average confidence (Hendrycks & Gimpel, 2017 baseline).
+  AC-TS   : Average confidence after temperature scaling fitted by NLL on the validation set
+            (Guo et al., 2017).
+  DoC     : Difference of confidences — acc_val - (AC_val - AC_target)  (Guillory et al., 2021).
+  ATC-MC  : Average thresholded confidence, score = maximum probability (Garg et al., 2022).
+  ATC-NE  : Same, score = negative entropy (Garg et al., 2022).
+  GDE     : Prediction agreement with other independently trained models
+            (Jiang et al., 2022; here between models adapted with the same TTA method).
 
-Tümü yüzde (%) cinsinden doğruluk tahmini döndürür.
+All return an accuracy estimate in percent (%).
 """
 
 from __future__ import annotations
@@ -44,14 +44,14 @@ def _neg_entropy(p: np.ndarray) -> np.ndarray:
 
 
 class Reference:
-    """Doğrulama kümesinden türetilen kalibrasyon bilgisi (eşikler, sıcaklık, güven)."""
+    """Calibration information derived from the validation set (thresholds, temperature, confidence)."""
 
     def __init__(self, val_logits: np.ndarray, val_y: np.ndarray):
         p = softmax_np(val_logits)
         self.acc = float((p.argmax(1) == val_y).mean())
         self.ac = float(p.max(1).mean())
         self.T = fit_temperature(val_logits, val_y)
-        # ATC eşiği: P(skor > t) = val doğruluğu olacak şekilde
+        # ATC threshold: chosen so that P(score > t) = validation accuracy
         q = 1.0 - self.acc
         self.t_mc = float(np.quantile(p.max(1), q))
         self.t_ne = float(np.quantile(_neg_entropy(p), q))

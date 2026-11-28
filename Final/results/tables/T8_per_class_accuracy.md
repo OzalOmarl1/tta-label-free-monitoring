@@ -1,6 +1,6 @@
-Sınıf bazlı doğruluk (%), 16 kaymalı alan ve 5 model ortalaması.
+Per-class accuracy (%), mean over 16 shifted domains and 5 models.
 
-| sınıf      |   iid64/BN-adapt |   iid64/Source |   iid64/TENT |   sorted64/BN-adapt |   sorted64/Source |   sorted64/TENT |
+| class      |   iid64/BN-adapt |   iid64/Source |   iid64/TENT |   sorted64/BN-adapt |   sorted64/Source |   sorted64/TENT |
 |:-----------|-----------------:|---------------:|-------------:|--------------------:|------------------:|----------------:|
 | airplane   |            79.18 |          60.51 |        82.6  |               18.8  |             60.51 |           19.26 |
 | automobile |            80.49 |          50.46 |        85.33 |               22.74 |             50.46 |           23.92 |

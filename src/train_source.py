@@ -1,21 +1,21 @@
 """
-Kaynak ResNet-18 Modelinin CIFAR-10 Üzerinde Eğitilmesi Betiği
+Script for Training the Source ResNet-18 Model on CIFAR-10
 
-Eğitim Protokolü:
-- Model: ResNet-18 (CIFAR 32x32 için uyarlanmış: 3x3 conv1, no maxpool)
-- Veri Kümeleri:
-  * Eğitim: 45.000 örnek (CIFAR-10 train içinden %10 stratified val ayrıldıktan sonra)
-  * Kaynak Doğrulama (source-val): 5.000 örnek
-  * Test (source-test): 10.000 örnek
-- Hiperparametreler:
+Training protocol:
+- Model: ResNet-18 (adapted for CIFAR 32x32: 3x3 conv1, no maxpool)
+- Datasets:
+  * Train: 45,000 samples (after holding out a 10% stratified val split from CIFAR-10 train)
+  * Source validation (source-val): 5,000 samples
+  * Test (source-test): 10,000 samples
+- Hyperparameters:
   * Optimizer: SGD (lr=0.1, momentum=0.9, weight_decay=5e-4)
-  * Öğrenme Oranı Zamanlayıcısı: CosineAnnealingLR (T_max=epok sayısı)
+  * Learning-rate scheduler: CosineAnnealingLR (T_max=number of epochs)
   * Batch size: 128
-  * Sabit Tohum: 42 (seed=42)
-- Çıktılar:
-  * results/logs/cifar10_training_curves.json (eğitim ve doğrulama kayıp/doğruluk eğrileri)
-  * src/models/checkpoints/resnet18_cifar10_seed42.pth (en iyi doğrulama doğruluğuna sahip checkpoint)
-  * Temiz CIFAR-10 test doğruluğu raporu.
+  * Fixed seed: 42 (seed=42)
+- Outputs:
+  * results/logs/cifar10_training_curves.json (training and validation loss/accuracy curves)
+  * src/models/checkpoints/resnet18_cifar10_seed42.pth (checkpoint with the best validation accuracy)
+  * Clean CIFAR-10 test accuracy report.
 """
 
 import os
@@ -50,12 +50,12 @@ def train_cifar10_resnet18(
 ):
     set_seed(seed)
     print("=" * 70)
-    print("FAZ 0: RESNET-18 CIFAR-10 MODEL EĞİTİMİ (KAYNAK MODEL)")
-    print(f"Cihaz: {device} ({torch.cuda.get_device_name(0) if device=='cuda' else 'CPU'})")
-    print(f"Epok: {epochs}, Batch Size: {batch_size}, Başlangıç LR: {lr}, Tohum: {seed}")
+    print("PHASE 0: RESNET-18 CIFAR-10 MODEL TRAINING (SOURCE MODEL)")
+    print(f"Device: {device} ({torch.cuda.get_device_name(0) if device=='cuda' else 'CPU'})")
+    print(f"Epochs: {epochs}, Batch Size: {batch_size}, Initial LR: {lr}, Seed: {seed}")
     print("=" * 70)
 
-    # Veri yükleyicileri
+    # Data loaders
     train_loader, val_loader, test_loader = get_cifar10_dataloaders(
         data_dir="./data",
         batch_size=batch_size,
@@ -110,7 +110,7 @@ def train_cifar10_resnet18(
         train_loss = running_loss / total
         train_acc = (correct / total) * 100.0
 
-        # Doğrulama adımı (source-val)
+        # Validation step (source-val)
         model.eval()
         val_loss_sum = 0.0
         val_correct = 0
@@ -139,9 +139,9 @@ def train_cifar10_resnet18(
         history["lr"].append(current_lr)
 
         print(
-            f"Epok {epoch:2d}/{epochs:2d} | "
-            f"Train Kaybı: {train_loss:.4f}, Train Doğruluğu: %{train_acc:5.2f} | "
-            f"Val Kaybı: {val_loss:.4f}, Val Doğruluğu: %{val_acc:5.2f} | LR: {current_lr:.5f}"
+            f"Epoch {epoch:2d}/{epochs:2d} | "
+            f"Train Loss: {train_loss:.4f}, Train Acc: %{train_acc:5.2f} | "
+            f"Val Loss: {val_loss:.4f}, Val Acc: %{val_acc:5.2f} | LR: {current_lr:.5f}"
         )
 
         if val_acc > best_val_acc:
@@ -155,10 +155,10 @@ def train_cifar10_resnet18(
             }, best_checkpoint_path)
 
     total_training_time = time.time() - start_train_time
-    print(f"\nEğitim tamamlandı. Toplam Süre: {total_training_time/60:.2f} dakika.")
-    print(f"En İyi Val Doğruluğu: %{best_val_acc:.2f} -> Kaydedildi: {best_checkpoint_path}")
+    print(f"\nTraining finished. Total time: {total_training_time/60:.2f} minutes.")
+    print(f"Best Val Acc: %{best_val_acc:.2f} -> Saved: {best_checkpoint_path}")
 
-    # En iyi model ağırlıklarını yükle ve Bağımsız Test Setinde (10.000 örnek) doğrula
+    # Load the best model weights and evaluate on the independent test set (10,000 samples)
     checkpoint = torch.load(best_checkpoint_path)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
@@ -175,26 +175,26 @@ def train_cifar10_resnet18(
 
     clean_test_acc = (test_correct / test_total) * 100.0
     print("=" * 70)
-    print(f"TEMİZ CIFAR-10 TEST KÜMESİ DOĞRULUĞU (CLEAN TEST ACCURACY): %{clean_test_acc:.2f}")
+    print(f"CLEAN CIFAR-10 TEST SET ACCURACY (CLEAN TEST ACCURACY): %{clean_test_acc:.2f}")
     print("=" * 70)
 
     history["best_val_acc"] = best_val_acc
     history["clean_test_acc"] = clean_test_acc
     history["training_time_minutes"] = total_training_time / 60.0
 
-    # Log dosyasını kaydet
+    # Save the log file
     log_dir = os.path.join("results", "logs")
     os.makedirs(log_dir, exist_ok=True)
-    log_file = os.path.join(log_dir, f"cifar10_training_curves_seed{seed}.json")  # DÜZELTME (AUDIT A3)
+    log_file = os.path.join(log_dir, f"cifar10_training_curves_seed{seed}.json")  # FIX (AUDIT A3)
     with open(log_file, "w", encoding="utf-8") as f:
         json.dump(history, f, indent=2)
-    print(f"Eğitim eğrileri kaydedildi -> {log_file}")
+    print(f"Training curves saved -> {log_file}")
 
     return clean_test_acc, best_val_acc
 
 
 if __name__ == "__main__":
-    # DÜZELTME (AUDIT A3): tohum sabit kodlanmıştı (42); seed 43/44 sürümlenmemiş bir değişiklikle üretilmişti.
+    # FIX (AUDIT A3): the seed was hard-coded (42); seeds 43/44 were produced by an unversioned change.
     import argparse
     _ap = argparse.ArgumentParser()
     _ap.add_argument("--seed", type=int, default=42)

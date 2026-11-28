@@ -1,9 +1,9 @@
 """
-Kaynak Model (Source / No-Adaptation) Yöntem Modülü
+Source Model (No-Adaptation) Method Module
 
-Bu yöntem, kaynak alanda eğitilmiş orijinal modeli hiçbir adaptasyon,
-istatistik güncellemesi veya parametre modifikasyonu yapmadan doğrudan
-test verisine uygular (Temel Çizgi / Baseline).
+This method applies the original model trained on the source domain directly
+to the test data, with no adaptation, statistics update or parameter
+modification (baseline).
 """
 
 import torch
@@ -12,7 +12,7 @@ import torch.nn as nn
 
 class SourceAdapter:
     """
-    Kaynak Model (Adaptasyonsuz) Çıkarım Yöneticisi
+    Source Model (No-Adaptation) Inference Manager
     """
 
     def __init__(self, model: nn.Module):
@@ -23,7 +23,7 @@ class SourceAdapter:
     @torch.no_grad()
     def adapt_and_predict(self, x: torch.Tensor) -> torch.Tensor:
         """
-        Dondurulmuş kaynak modeliyle doğrudan ileri yayılım yapar.
+        Runs a plain forward pass with the frozen source model.
         """
         return self.model(x)
 

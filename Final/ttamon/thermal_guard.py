@@ -1,41 +1,42 @@
 """
-Termal Koruma (Thermal Guard) Modülü
-====================================
+Thermal Guard Module
+====================
 
-Amaç: Uzun GPU/CPU iş yüklerinde (eğitim, TTA deneyleri) CPU ve GPU sıcaklıklarını
-arka planda izleyip CSV'ye kaydetmek ve yumuşak sınırlara (CPU 85 °C, GPU 80 °C)
-ulaşıldığında iş yükünü OTOMATİK olarak azaltmak; soğuduktan sonra devam etmek.
+Purpose: during long GPU/CPU workloads (training, TTA experiments), monitor CPU and GPU
+temperatures in the background, log them to CSV, and AUTOMATICALLY reduce the workload
+when the soft limits (CPU 85 °C, GPU 80 °C) are reached; resume after cool-down.
 
-GÜVENLİK İLKELERİ (değiştirilemez):
-  * BIOS, firmware, voltaj, saat hızı / overclock ayarlarına KESİNLİKLE dokunulmaz.
-  * Fan kontrolü yapılmaz: Bu makinede (Acer Nitro AN515-58, Windows 11) işletim
-    sisteminin resmi olarak desteklediği bir fan kontrol API'si yoktur; nvidia-smi
-    dizüstü GPU'da fan hızını "[N/A]" döndürür. Bu nedenle yalnızca iş yükü kısılır.
-  * Kısma yöntemleri: (1) adımlar arası kısa uyku (duty-cycle), (2) soğuyana kadar
-    tam duraklatma, (3) protokolü etkilemeyen iş yükleri için batch size / worker
-    önerisini yarıya indirme. TTA deneylerinde batch size bilimsel bir değişken
-    olduğundan (TTA sonucu batch size'a bağlıdır) deneylerde YALNIZCA uyku/duraklatma
-    kullanılır; böylece termal kısma sonuçları değiştirmez, yalnızca süreyi uzatır.
+SAFETY PRINCIPLES (non-negotiable):
+  * BIOS, firmware, voltage and clock speed / overclock settings are NEVER touched.
+  * No fan control: on this machine (Acer Nitro AN515-58, Windows 11) the operating
+    system offers no officially supported fan control API; nvidia-smi returns "[N/A]"
+    for the fan speed of the laptop GPU. Therefore only the workload is throttled.
+  * Throttling methods: (1) short sleeps between steps (duty-cycle), (2) a full pause
+    until cooled down, (3) halving the batch size / worker recommendation for workloads
+    that do not affect the protocol. In TTA experiments the batch size is a scientific
+    variable (the TTA result depends on the batch size), so the experiments use ONLY
+    sleep/pause; thermal throttling thus does not change results, it only extends run time.
 
-Sensör kaynakları (otomatik algılanır, desteklenenler THERMAL_SUPPORT.md'de raporlanır):
-  * GPU: `nvidia-smi --query-gpu=temperature.gpu` (NVIDIA resmi aracı).
+Sensor sources (detected automatically; supported ones are reported in THERMAL_SUPPORT.md):
+  * GPU: `nvidia-smi --query-gpu=temperature.gpu` (official NVIDIA tool).
   * CPU (Linux): psutil.sensors_temperatures().
-  * CPU (Windows): psutil bu platformda sıcaklık sağlamaz. Yönetici yetkisi
-    gerektirmeyen "Win32_PerfFormattedData_Counters_ThermalZoneInformation"
-    performans sayacı (ACPI termal bölge, Kelvin) okunur. Bu, çekirdek/paket
-    sıcaklığı değil ACPI bölge sıcaklığıdır (vekil ölçüm). MSAcpi_ThermalZoneTemperature
-    yönetici yetkisi ister; denenir, erişim yoksa atlanır.
+  * CPU (Windows): psutil provides no temperatures on this platform. The
+    "Win32_PerfFormattedData_Counters_ThermalZoneInformation" performance counter
+    (ACPI thermal zone, Kelvin), which needs no administrator rights, is read. This is
+    the ACPI zone temperature, not the core/package temperature (proxy measurement).
+    MSAcpi_ThermalZoneTemperature needs administrator rights; it is tried and skipped
+    if access is denied.
 
-Kullanım (süreç içi):
+Usage (in-process):
     from ttamon.thermal_guard import ThermalGuard
     guard = ThermalGuard(log_csv="results/thermal_log.csv")
     guard.start()
     for batch in loader:
-        guard.throttle()           # sıcaksa bekler, ılıksa kısa uyur
+        guard.throttle()           # waits if hot, sleeps briefly if warm
         ...
     guard.stop()
 
-Kullanım (bağımsız arka plan izleyici):
+Usage (standalone background monitor):
     python -m ttamon.thermal_guard --monitor --log results/thermal_monitor.csv
 """
 
@@ -62,10 +63,10 @@ CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
 # ---------------------------------------------------------------------------
-# Sensör okuyucular
+# Sensor readers
 # ---------------------------------------------------------------------------
 def read_gpu_temp() -> Optional[float]:
-    """NVIDIA GPU sıcaklığını (°C) nvidia-smi ile okur; yoksa None."""
+    """Reads the NVIDIA GPU temperature (°C) via nvidia-smi; None if unavailable."""
     exe = shutil.which("nvidia-smi")
     if exe is None:
         return None
@@ -110,7 +111,7 @@ def _read_cpu_temp_linux() -> Optional[float]:
 
 
 def _read_cpu_temp_windows() -> Tuple[Optional[float], str]:
-    """Windows ACPI termal bölge sıcaklığı (°C). (değer, kaynak) döndürür."""
+    """Windows ACPI thermal zone temperature (°C). Returns (value, source)."""
     ps = shutil.which("powershell") or shutil.which("powershell.exe")
     if ps is None:
         return None, "none"
@@ -132,7 +133,7 @@ def _read_cpu_temp_windows() -> Tuple[Optional[float], str]:
             vals = []
             for v in out:
                 try:
-                    vals.append(float(v) / 10.0 - 273.15)  # onda bir Kelvin -> °C
+                    vals.append(float(v) / 10.0 - 273.15)  # tenths of a Kelvin -> °C
                 except ValueError:
                     pass
             vals = [v for v in vals if 0.0 < v < 125.0]
@@ -153,7 +154,7 @@ def read_cpu_temp() -> Tuple[Optional[float], str]:
 
 
 def probe_support() -> dict:
-    """Bu makinede hangi termal özelliklerin desteklendiğini raporlar."""
+    """Reports which thermal features are supported on this machine."""
     gpu = read_gpu_temp()
     cpu, cpu_src = read_cpu_temp()
     fan = None
@@ -175,24 +176,24 @@ def probe_support() -> dict:
         "cpu_temp_source": cpu_src,
         "cpu_temp_now_c": None if cpu is None else round(cpu, 1),
         "psutil_sensors_temperatures": bool(psutil is not None and hasattr(psutil, "sensors_temperatures")),
-        "fan_control": "DESTEKLENMİYOR / KULLANILMADI (resmi OS API yok; yalnızca iş yükü kısılır)",
-        "bios_firmware_voltage_oc_changes": "YAPILMAZ",
+        "fan_control": "NOT SUPPORTED / NOT USED (no official OS API; only the workload is throttled)",
+        "bios_firmware_voltage_oc_changes": "NEVER DONE",
     }
 
 
 # ---------------------------------------------------------------------------
-# Koruyucu
+# Guard
 # ---------------------------------------------------------------------------
 @dataclass
 class ThermalGuard:
     cpu_limit: float = 85.0
     gpu_limit: float = 80.0
-    hysteresis: float = 8.0          # devam etmek için limitin bu kadar altına inmeli
-    warn_margin: float = 5.0         # limit - warn_margin üstü: kısa uykularla kısma
+    hysteresis: float = 8.0          # must drop this far below the limit to resume
+    warn_margin: float = 5.0         # above limit - warn_margin: throttle with short sleeps
     poll_seconds: float = 5.0
-    cpu_poll_every: int = 1          # her turda CPU oku (deneylerde 3 kullanıldı; 15 sn gecikme 85 °C aşımına yol açtı)
-    warn_sleep: float = 0.05         # ılık bölgede her throttle() çağrısında uyku (sn)
-    max_pause_seconds: float = 1800  # tek bir duraklatmanın üst sınırı (güvenlik amaçlı log)
+    cpu_poll_every: int = 1          # read the CPU every round (3 was used in the experiments; the 15 s lag led to 85 °C overshoots)
+    warn_sleep: float = 0.05         # sleep per throttle() call in the warm zone (s)
+    max_pause_seconds: float = 1800  # upper bound of a single pause (logged for safety)
     log_csv: Optional[str] = None
     state_file: Optional[str] = None
     verbose: bool = True
@@ -222,7 +223,7 @@ class ThermalGuard:
             self._fh = None
             self._writer = None
 
-    # -- izleme döngüsü ----------------------------------------------------
+    # -- monitoring loop ----------------------------------------------------
     def _classify(self) -> str:
         hot = (self.cpu_temp is not None and self.cpu_temp >= self.cpu_limit) or \
               (self.gpu_temp is not None and self.gpu_temp >= self.gpu_limit)
@@ -278,8 +279,8 @@ class ThermalGuard:
         self._thread = threading.Thread(target=self._run, daemon=True, name="ThermalGuard")
         self._thread.start()
         if self.verbose:
-            print(f"[ThermalGuard] başladı | CPU {self.cpu_temp} °C ({self.cpu_source}) | "
-                  f"GPU {self.gpu_temp} °C | limitler CPU {self.cpu_limit} / GPU {self.gpu_limit}")
+            print(f"[ThermalGuard] started | CPU {self.cpu_temp} °C ({self.cpu_source}) | "
+                  f"GPU {self.gpu_temp} °C | limits CPU {self.cpu_limit} / GPU {self.gpu_limit}")
         return self
 
     def stop(self):
@@ -292,16 +293,16 @@ class ThermalGuard:
             self._fh = None
             self._writer = None
 
-    # -- iş yükü tarafı ------------------------------------------------------
+    # -- workload side --------------------------------------------------------
     def throttle(self):
-        """İş yükünün adımları arasında çağrılır. Sıcaksa soğuyana kadar bekler."""
+        """Called between workload steps. If hot, waits until cooled down."""
         if self.level == "hot":
             t0 = time.time()
             self.n_pauses += 1
             self._log("pause_start")
             if self.verbose:
-                print(f"\n[ThermalGuard] SICAKLIK SINIRI: CPU={self.cpu_temp} GPU={self.gpu_temp} °C -> "
-                      f"iş yükü duraklatıldı (devam eşiği: CPU<={self.cpu_limit - self.hysteresis}, "
+                print(f"\n[ThermalGuard] TEMPERATURE LIMIT: CPU={self.cpu_temp} GPU={self.gpu_temp} °C -> "
+                      f"workload paused (resume threshold: CPU<={self.cpu_limit - self.hysteresis}, "
                       f"GPU<={self.gpu_limit - self.hysteresis})", flush=True)
             while True:
                 time.sleep(self.poll_seconds)
@@ -317,13 +318,13 @@ class ThermalGuard:
             self.level = self._classify()
             self._log(f"pause_end_{dt:.0f}s")
             if self.verbose:
-                print(f"[ThermalGuard] soğudu, devam ediliyor ({dt:.0f} sn bekleme).", flush=True)
+                print(f"[ThermalGuard] cooled down, resuming ({dt:.0f} s wait).", flush=True)
         elif self.level == "warn":
             self.n_warn_sleeps += 1
             time.sleep(self.warn_sleep)
 
     def recommend_batch_size(self, base: int, minimum: int = 8) -> int:
-        """Yalnızca batch size'ın bilimsel değişken OLMADIĞI iş yükleri için."""
+        """Only for workloads where the batch size is NOT a scientific variable."""
         if self.level == "hot":
             return max(minimum, base // 4)
         if self.level == "warn":
@@ -342,15 +343,15 @@ class ThermalGuard:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Arka plan termal izleyici (CPU/GPU)")
-    ap.add_argument("--monitor", action="store_true", help="Sürekli izle ve CSV'ye yaz")
-    ap.add_argument("--probe", action="store_true", help="Desteklenen sensörleri raporla")
+    ap = argparse.ArgumentParser(description="Background thermal monitor (CPU/GPU)")
+    ap.add_argument("--monitor", action="store_true", help="Monitor continuously and write to CSV")
+    ap.add_argument("--probe", action="store_true", help="Report supported sensors")
     ap.add_argument("--log", default="results/thermal_monitor.csv")
     ap.add_argument("--state-file", default=None)
     ap.add_argument("--cpu-limit", type=float, default=85.0)
     ap.add_argument("--gpu-limit", type=float, default=80.0)
     ap.add_argument("--poll", type=float, default=5.0)
-    ap.add_argument("--duration", type=float, default=0.0, help="saniye; 0 = sınırsız")
+    ap.add_argument("--duration", type=float, default=0.0, help="seconds; 0 = unlimited")
     args = ap.parse_args()
     if args.probe or not args.monitor:
         print(json.dumps(probe_support(), indent=2, ensure_ascii=False))

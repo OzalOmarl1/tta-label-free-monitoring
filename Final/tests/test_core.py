@@ -1,4 +1,4 @@
-"""Final paketi birim testleri: yöntem bütünlüğü, akışlar, tahmin ediciler, istatistik, termal koruyucu."""
+"""Unit tests for the Final package: method integrity, streams, estimators, statistics, thermal guard."""
 
 import os
 import sys
@@ -20,7 +20,7 @@ from ttamon.stats import holm, wilcoxon_paired  # noqa: E402
 def _model():
     torch.manual_seed(0)
     m = get_cifar_resnet18(10)
-    # BN istatistiklerini sıfırdan farklı yap
+    # make the BN statistics non-zero
     for mod in m.modules():
         if isinstance(mod, torch.nn.BatchNorm2d):
             mod.running_mean.uniform_(-0.1, 0.1)
@@ -29,7 +29,7 @@ def _model():
 
 
 def test_tent_official_first_batch_equals_bn_adapt():
-    """Resmi Tent protokolü: ilk partinin tahmini güncellemeden önceki ileri geçiştir => BN-adapt ile özdeş."""
+    """Official Tent protocol: the first batch's prediction is the pre-update forward pass => identical to BN-adapt."""
     x = torch.randn(8, 3, 32, 32)
     bn = BNAdaptAdapter(_model())(x)
     tent = TentAdapter(_model(), lr=1e-2, predict="official")(x)
@@ -66,7 +66,7 @@ def test_streams_are_permutations():
         assert sorted(o.tolist()) == list(range(len(y)))
     o = make_stream(y, "sorted", 3)
     changes = int((np.diff(y[o]) != 0).sum())
-    assert changes == 9  # 10 sınıf bloğu
+    assert changes == 9  # 10 class blocks
     assert np.array_equal(make_stream(y, "iid", 5), make_stream(y, "iid", 5))
 
 
@@ -78,8 +78,8 @@ def test_estimators_on_reference_distribution():
     ref = Reference(logits, y)
     est = estimate_all(logits, ref)
     acc = 100 * (logits.argmax(1) == y).mean()
-    assert abs(est["DoC"] - acc) < 1e-6           # DoC referansta tam doğru
-    assert abs(est["ATC-MC"] - acc) < 0.1          # ATC eşik tanımı gereği
+    assert abs(est["DoC"] - acc) < 1e-6           # DoC is exact on the reference
+    assert abs(est["ATC-MC"] - acc) < 0.1          # by definition of the ATC threshold
     assert abs(est["ATC-NE"] - acc) < 0.1
 
 
@@ -88,7 +88,7 @@ def test_temperature_recovery():
     base = rng.normal(0, 2, (20000, 10))
     p = softmax_np(base)
     y = np.array([rng.choice(10, p=pi) for pi in p])
-    T = fit_temperature(base * 3.0, y)            # logitler 3 kat ölçeklendi -> T≈3
+    T = fit_temperature(base * 3.0, y)            # logits scaled by 3 -> T≈3
     assert abs(T - 3.0) < 0.25
 
 
@@ -114,7 +114,7 @@ def test_thermal_guard_pauses_and_resumes(monkeypatch):
     g = tg.ThermalGuard(poll_seconds=0.01, verbose=False)
     g.poll_once()
     assert g.level == "hot"
-    g.throttle()                                   # soğuyana kadar bekler (iş parçacığı yok -> kendisi okur)
+    g.throttle()                                   # waits until cooled down (no thread -> polls by itself)
     assert g.n_pauses == 1 and g.level == "ok"
     assert g.recommend_batch_size(64) == 64
     g.level = "hot"

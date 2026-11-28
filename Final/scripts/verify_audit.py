@@ -1,17 +1,17 @@
 """
-Denetim (AUDIT) doğrulama betiği — orijinal depodaki iddiaları gerçek çalıştırmalarla sınar.
+Audit verification script: tests the claims of the original repository with real runs.
 
-Kontroller:
-  V1  Checkpoint SHA256'ları (dondurulmuş 42/43/44) + yeni modeller (45/46) için hash kaydı
-  V2  Temiz test (10k) ve kaynak doğrulama (5k) doğrulukları; checkpoint içindeki en iyi epok
-  V3  Faz-1 sonuçlarının ORİJİNAL kod yolu (src/evaluate_phase1.evaluate_single_run) ile kısmi yeniden üretimi
-  V4  Veri bütünlüğü: CIFAR-10-C etiket hizası, görüntü hizası (korelasyon), Gauss gürültüsü σ kontrolü
-  V5  Rapor sayılarının JSON'dan yeniden hesaplanması (ortalama, aile ortalamaları, "GA"ların doğası)
-  V6  Orijinal benchmark_e2e.py'deki TENT optimizer hatasının gösterimi
-  V7  ResNet-18 parametre sayısı
+Checks:
+  V1  Checkpoint SHA256s (frozen 42/43/44) + hash record for the new models (45/46)
+  V2  Clean test (10k) and source validation (5k) accuracies; best epoch stored in the checkpoint
+  V3  Partial reproduction of the Phase-1 results with the ORIGINAL code path (src/evaluate_phase1.evaluate_single_run)
+  V4  Data integrity: CIFAR-10-C label alignment, image alignment (correlation), Gaussian noise σ check
+  V5  Recomputation of the report numbers from JSON (means, family means, nature of the "CI"s)
+  V6  Demonstration of the TENT optimizer bug in the original benchmark_e2e.py
+  V7  ResNet-18 parameter count
 
-Çıktı: Final/results/logs/audit_verification.json
-Kullanım (depo kökünden bağımsız): python scripts/verify_audit.py [--skip-phase1]
+Output: Final/results/logs/audit_verification.json
+Usage (independent of the repository root): python scripts/verify_audit.py [--skip-phase1]
 """
 
 import argparse
@@ -83,12 +83,12 @@ def v1_v2():
 
 
 def v3_phase1_repro():
-    """Orijinal kod yolu ile seed 42 ve 43 için 3 bozulma x 3 yöntem yeniden koşturulur."""
+    """Re-runs 3 corruptions x 3 methods for seeds 42 and 43 with the original code path."""
     cwd = os.getcwd()
     os.chdir(ROOT)
     sys.path.insert(0, ROOT)
     try:
-        from src.evaluate_phase1 import evaluate_single_run  # orijinal kod
+        from src.evaluate_phase1 import evaluate_single_run  # original code
         rep = json.load(open("results/logs/phase1_cifar10_c_results.json", encoding="utf-8"))
         reported = {(r["method"], r["corruption"], r["seed"]): r for r in rep["raw_runs"]}
         rows = []
@@ -124,11 +124,11 @@ def v4_data():
         res[f"{c}_mean_pixel_corr_with_clean"] = round(float(r.mean()), 4)
     xg, _ = load_domain("gaussian_noise")
     resid = (xg.astype(np.float32) - xt.astype(np.float32)) / 255.0
-    inner = (xt > 40) & (xt < 215)   # kırpılmadan (clipping) etkilenmeyen pikseller
+    inner = (xt > 40) & (xt < 215)   # pixels not affected by clipping
     res["gaussian_noise_residual_std_unclipped_pixels"] = round(float(resid[inner].std()), 4)
-    res["note"] = ("CIFAR-10-C şiddet 5 Gauss gürültüsü için Hendrycks & Dietterich kodunda σ=0.10'dur; "
-                   "kalıntı std'nin ≈0.10 olması dilimin şiddet 5 olduğuyla tutarlıdır (resmi Zenodo "
-                   "sağlama toplamı ile birebir doğrulama: DOĞRULANAMADI).")
+    res["note"] = ("For CIFAR-10-C severity-5 Gaussian noise the Hendrycks & Dietterich code uses σ=0.10; "
+                   "a residual std of ≈0.10 is consistent with the slice being severity 5 (exact verification "
+                   "against the official Zenodo checksum: COULD NOT BE VERIFIED).")
     x1, y1 = load_domain("cifar10_1")
     res["cifar10_1_shape"] = list(x1.shape)
     res["cifar10_1_class_counts"] = np.bincount(y1).tolist()
@@ -149,11 +149,11 @@ def v5_report_numbers():
             mu = round(float(np.mean(v[m]["seed_accs"])), 2)
             if abs(mu - v[m]["mean_acc"]) > 0.011:
                 issues.append(f"{c}/{m}: mean mismatch {mu} vs {v[m]['mean_acc']}")
-    # gürültü ailesi için raporda verilen "[7.09, 9.21]" aralığı
+    # the "[7.09, 9.21]" interval given in the report for the noise family
     noise = CORRUPTION_FAMILIES["noise"]
     lows = [sbc[c]["paired_delta_tent_minus_bn"]["ci_95_delta"][0] for c in noise]
     highs = [sbc[c]["paired_delta_tent_minus_bn"]["ci_95_delta"][1] for c in noise]
-    # doğru hesap: seed başına aile ortalaması farkı, t-GA (n=3)
+    # correct computation: per-seed family mean difference, t-CI (n=3)
     from scipy import stats as sps
     per_seed = np.mean([sbc[c]["paired_delta_tent_minus_bn"]["seed_deltas"] for c in noise], axis=0)
     h = sps.t.ppf(0.975, 2) * per_seed.std(ddof=1) / np.sqrt(3)
@@ -176,7 +176,7 @@ def v6_benchmark_bug():
     from src.methods.tent import TentAdapter
     from src.methods.bn_adapt import BlendedBatchNorm2d
     m = get_cifar_resnet18(10)
-    opt = optim.Adam(m.parameters(), lr=1e-3)          # benchmark_e2e.py'deki gibi (dönüşümden ÖNCE)
+    opt = optim.Adam(m.parameters(), lr=1e-3)          # as in benchmark_e2e.py (BEFORE the conversion)
     ad = TentAdapter(m, opt, steps=1, blend_lambda=0.9)
     bn = [x for x in ad.model.modules() if isinstance(x, BlendedBatchNorm2d)][0]
     w0 = bn.weight.detach().clone()
@@ -185,8 +185,8 @@ def v6_benchmark_bug():
     OUT["V6_benchmark_tent_bug"] = {
         "bn_affine_params_in_optimizer": sum(id(p) in opt_ids for p in [bn.weight, bn.bias]),
         "bn_weight_changed_after_step": bool(not torch.equal(w0, bn.weight.detach())),
-        "conclusion": "Optimizer, BN dönüşümünden önceki (artık modelde olmayan) parametreleri tutuyor; "
-                      "benchmark'ta TENT hiçbir parametreyi güncellemiyor (yalnızca ileri+geri geçiş süresi ölçülüyor).",
+        "conclusion": "The optimizer holds the parameters from before the BN conversion (no longer in the model); "
+                      "in the benchmark TENT updates no parameters (only forward+backward pass time is measured).",
     }
     print(f"[V6] {OUT['V6_benchmark_tent_bug']}")
 
@@ -214,4 +214,4 @@ if __name__ == "__main__":
     prev.update(OUT)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(prev, f, indent=2, ensure_ascii=False)
-    print(f"Kaydedildi -> {path}")
+    print(f"Saved -> {path}")

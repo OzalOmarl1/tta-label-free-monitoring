@@ -1,11 +1,11 @@
 """
-TENT (Test-Time Entropy Minimization) Yöntem Modülü
+TENT (Test-Time Entropy Minimization) Method Module
 
 Wang et al. (ICLR 2021):
-- Modelin evrişim ve lineer ağırlıklarını dondurur.
-- Yalnızca BlendedBatchNorm2d katmanlarındaki afin parametreleri (gamma, beta) eğitilebilir bırakır.
-- Shannon Entropisini (H(p) = -sum p_c log p_c) kayıp fonksiyonu olarak minimize eder.
-- N=1 durumunda BN-adapt ile BİREBİR ÖZDEŞ BlendedBatchNorm2d fallback yapısını kullanır.
+- Freezes the model's convolutional and linear weights.
+- Leaves only the affine parameters (gamma, beta) of the BlendedBatchNorm2d layers trainable.
+- Minimizes the Shannon entropy (H(p) = -sum p_c log p_c) as the loss function.
+- For N=1 it uses a BlendedBatchNorm2d fallback that is EXACTLY IDENTICAL to BN-adapt's.
 """
 
 from typing import Tuple, List
@@ -18,10 +18,10 @@ from src.methods.bn_adapt import BlendedBatchNorm2d, convert_to_blended_bn
 
 def configure_tent_model(model: nn.Module, blend_lambda: float = 0.9) -> nn.Module:
     """
-    Modeli TENT için yapılandırır:
-    1. BatchNorm katmanlarını BlendedBatchNorm2d ile değiştirir (N=1 özdeş fallback garantisi).
-    2. Modelin tüm parametrelerinin gradyanlarını kapatır.
-    3. Yalnızca BlendedBatchNorm2d katmanlarının afin parametrelerini (weight/bias) açar.
+    Configures the model for TENT:
+    1. Replaces BatchNorm layers with BlendedBatchNorm2d (guarantees an identical N=1 fallback).
+    2. Disables gradients for all model parameters.
+    3. Enables only the affine parameters (weight/bias) of the BlendedBatchNorm2d layers.
     """
     model = convert_to_blended_bn(model, blend_lambda=blend_lambda)
     model.eval()
@@ -39,7 +39,7 @@ def configure_tent_model(model: nn.Module, blend_lambda: float = 0.9) -> nn.Modu
 
 def collect_tent_params(model: nn.Module) -> Tuple[List[nn.Parameter], List[str]]:
     """
-    TENT tarafından optimize edilecek parametreleri (yalnızca BN gamma ve beta) toplar.
+    Collects the parameters TENT optimizes (BN gamma and beta only).
     """
     params = []
     names = []
@@ -54,7 +54,7 @@ def collect_tent_params(model: nn.Module) -> Tuple[List[nn.Parameter], List[str]
 
 def softmax_entropy(logits: torch.Tensor) -> torch.Tensor:
     """
-    Tahmin olasılıklarının Shannon Entropisini hesaplar:
+    Computes the Shannon entropy of the predicted probabilities:
     H(p) = - sum_{c} p_c * log(p_c)
     """
     log_probs = torch.log_softmax(logits, dim=-1)
@@ -65,7 +65,7 @@ def softmax_entropy(logits: torch.Tensor) -> torch.Tensor:
 
 class TentAdapter:
     """
-    TENT Test Zamanı Adaptasyonu Yöneticisi
+    TENT Test-Time Adaptation Manager
     """
 
     def __init__(
@@ -77,15 +77,16 @@ class TentAdapter:
         blend_lambda: float = 0.9,
         predict: str = "official",
     ):
-        # DÜZELTME (AUDIT A5): Orijinal kod tahmini HER ZAMAN güncellemeden sonra ikinci bir ileri geçişle
-        # üretiyordu. Resmi Tent'te tahmin, kaybın hesaplandığı ileri geçişin çıktısıdır ("official").
-        # Eski davranış predict="after_update" ile seçilebilir (Faz-1 yeniden üretimi için).
+        # FIX (AUDIT A5): The original code ALWAYS produced the prediction with a second forward pass
+        # after the update. In official Tent the prediction is the output of the forward pass that
+        # computes the loss ("official"). The old behavior is available via predict="after_update"
+        # (to reproduce Phase 1).
         assert predict in ("official", "after_update")
         self.predict = predict
         self.model = configure_tent_model(model, blend_lambda=blend_lambda)
         self.steps = steps
         
-        # Eğer dışarıdan optimizer verilmediyse, yalnızca TENT BN parametreleriyle oluştur
+        # If no optimizer is passed in, build one over the TENT BN parameters only
         if optimizer is None:
             params, _ = collect_tent_params(self.model)
             self.optimizer = optim.Adam(params, lr=lr)
@@ -94,8 +95,8 @@ class TentAdapter:
 
     def adapt_and_predict(self, x: torch.Tensor) -> torch.Tensor:
         """
-        Gelen test partisi üzerinde 'steps' kadar entropi minimizasyon adımı atar
-        ve ardından test tahminini döndürür.
+        Takes 'steps' entropy-minimization steps on the incoming test batch
+        and then returns the test prediction.
         """
         outputs = None
         for _ in range(self.steps):

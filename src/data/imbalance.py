@@ -1,13 +1,13 @@
 """
-Dirichlet Sınıf Dengesizliği (Class Imbalance) ve Akış Örnekleyicisi Modülü
+Dirichlet Class Imbalance and Stream Sampler Module
 
-Bu modül:
-1. Simetrik Dirichlet dağılımından sınıf olasılık vektörü p ~ Dir(alpha * 1_C) üretir.
-   - alpha = infinity: Tamamen dengeli sınıf dağılımı (uniform p_c = 1/C)
-   - alpha = 0.1: Aşırı sınıf dengesizliği (bazı sınıflar çok baskın, bazıları neredeyse sıfır)
-2. Verilen bir test veri kümesini (CIFAR-10, CIFAR-10.1, CIFAR-10-C vb.) bu olasılık vektörüne
-   göre örnekleyerek veya yeniden ağırlıklandırarak test akışı (test stream) oluşturur.
-3. Değişken parti boyutlarını (batch size N in {1, 4, 16, 64, 200}) destekler.
+This module:
+1. Draws a class probability vector p ~ Dir(alpha * 1_C) from a symmetric Dirichlet distribution.
+   - alpha = infinity: perfectly balanced class distribution (uniform p_c = 1/C)
+   - alpha = 0.1: extreme class imbalance (some classes dominate, others are nearly absent)
+2. Builds a test stream from a given test set (CIFAR-10, CIFAR-10.1, CIFAR-10-C, etc.) by
+   sampling or reweighting it according to this probability vector.
+3. Supports variable batch sizes (batch size N in {1, 4, 16, 64, 200}).
 """
 
 import math
@@ -19,13 +19,13 @@ from torch.utils.data import Dataset, Sampler, DataLoader
 
 class DirichletClassSampler(Sampler[int]):
     """
-    Belirli bir Dirichlet konsantrasyon katsayısı (alpha) ile sınıfları örnekleyen
-    PyTorch Sampler sınıfı.
+    PyTorch Sampler that samples classes with a given Dirichlet
+    concentration parameter (alpha).
     
-    Protokol:
-    - alpha == float('inf') veya alpha >= 1e4: Dengeli dağılım (her sınıftan eşit sayıda)
-    - alpha < 1e4: p ~ Dirichlet(alpha * ones(num_classes)) çekilir.
-      Toplam len(dataset) kadar örnek bu dağılıma göre seçilir.
+    Protocol:
+    - alpha == float('inf') or alpha >= 1e4: balanced distribution (equal count per class)
+    - alpha < 1e4: draw p ~ Dirichlet(alpha * ones(num_classes)).
+      A total of len(dataset) samples are selected according to this distribution.
     """
 
     def __init__(
@@ -38,11 +38,11 @@ class DirichletClassSampler(Sampler[int]):
     ):
         """
         Args:
-            targets: Veri kümesindeki tüm örneklerin etiket listesi.
-            num_classes: Toplam sınıf sayısı (CIFAR için 10).
-            alpha: Dirichlet konsantrasyon katsayısı (0.1, 1.0, 10.0, inf vb.).
-            seed: Tekrarlanabilirlik tohumu.
-            total_samples: Üretilecek toplam örnek sayısı (None ise len(targets)).
+            targets: Label list of all samples in the dataset.
+            num_classes: Total number of classes (10 for CIFAR).
+            alpha: Dirichlet concentration parameter (0.1, 1.0, 10.0, inf, etc.).
+            seed: Seed for reproducibility.
+            total_samples: Total number of samples to generate (len(targets) if None).
         """
         super().__init__()
         self.targets = np.array(targets)
@@ -51,7 +51,7 @@ class DirichletClassSampler(Sampler[int]):
         self.seed = seed
         self.total_samples = total_samples if total_samples is not None else len(self.targets)
 
-        # Sınıflara ait indeksleri grupla
+        # Group indices by class
         self.class_indices = {
             c: np.where(self.targets == c)[0]
             for c in range(self.num_classes)
@@ -63,16 +63,16 @@ class DirichletClassSampler(Sampler[int]):
         rng = np.random.default_rng(self.seed)
 
         if math.isinf(self.alpha) or self.alpha >= 1e4:
-            # Dengeli dağılım: sınıflar kesinlikle eşit sayıda temsil edilir
+            # Balanced distribution: every class is represented in exactly equal numbers
             base_count = self.total_samples // self.num_classes
             rem = self.total_samples % self.num_classes
             class_counts = np.full(self.num_classes, base_count, dtype=int)
             if rem > 0:
                 class_counts[:rem] += 1
         else:
-            # Dirichlet dağılımından sınıf olasılıkları çek
+            # Draw class probabilities from the Dirichlet distribution
             class_probs = rng.dirichlet(np.ones(self.num_classes) * self.alpha)
-            # Belirlenen olasılıklara göre toplam örnek sayısını sınıflara paylaştır
+            # Split the total sample count across classes according to these probabilities
             class_counts = rng.multinomial(self.total_samples, class_probs)
 
         sampled_indices = []
@@ -82,12 +82,12 @@ class DirichletClassSampler(Sampler[int]):
                 available = self.class_indices[c]
                 if len(available) == 0:
                     continue
-                # İhtiyaç varsa yerine koyarak (with replacement) örnekle
+                # Sample with replacement if needed
                 replace = n_c > len(available)
                 chosen = rng.choice(available, size=n_c, replace=replace)
                 sampled_indices.extend(chosen.tolist())
 
-        # Örnekleme akışını karıştır (stream ordering)
+        # Shuffle the sampled stream (stream ordering)
         rng.shuffle(sampled_indices)
         return sampled_indices
 
@@ -107,14 +107,14 @@ def get_imbalanced_stream_dataloader(
     num_workers: int = 0,
 ) -> DataLoader:
     """
-    Belirli bir parti boyutu (N) ve Dirichlet dengesizliği (alpha) ile yapılandırılmış
-    test akışı DataLoader'ı döndürür.
+    Returns a test-stream DataLoader configured with a given batch size (N) and
+    Dirichlet imbalance (alpha).
     
-    Özellikle N=1 için batch_size=1, drop_last=False olarak ayarlanır.
+    In particular, for N=1 it uses batch_size=1 and drop_last=False.
     """
     targets = getattr(dataset, "targets", None)
     if targets is None:
-        raise AttributeError("Dataset 'targets' listesi/dizisi içermelidir.")
+        raise AttributeError("Dataset must have a 'targets' list/array.")
 
     sampler = DirichletClassSampler(
         targets=targets,

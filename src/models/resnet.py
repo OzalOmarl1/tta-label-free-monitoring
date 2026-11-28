@@ -1,10 +1,10 @@
 """
-ResNet-18 CIFAR-10 Modeli
+ResNet-18 CIFAR-10 Model
 
-CIFAR-10 (32x32 görseller) için uyarlanmış standart ResNet-18 mimarisi:
-- Giriş katmanında ImageNet için olan 7x7 conv yerine 3x3 conv (stride=1, padding=1) kullanılır.
-- İlk maxpool katmanı kaldırılmıştır (32x32 boyutunun erkenden 4x4'e küçülmesini engellemek için).
-- Batch Normalization katmanları TTA (TENT, BN-adapt) uyumludur.
+Standard ResNet-18 architecture adapted for CIFAR-10 (32x32 images):
+- The input layer uses a 3x3 conv (stride=1, padding=1) instead of the ImageNet 7x7 conv.
+- The first maxpool layer is removed (to keep 32x32 inputs from shrinking to 4x4 too early).
+- The Batch Normalization layers are TTA-compatible (TENT, BN-adapt).
 """
 
 import torch
@@ -14,11 +14,11 @@ import torchvision.models as models
 
 def get_cifar_resnet18(num_classes: int = 10, pretrained: bool = False) -> nn.Module:
     """
-    CIFAR-10 için optimize edilmiş ResNet-18 modelini döndürür.
+    Returns the ResNet-18 model optimized for CIFAR-10.
     """
     model = models.resnet18(weights=None)
     
-    # 32x32 CIFAR uyarlaması
+    # 32x32 CIFAR adaptation
     model.conv1 = nn.Conv2d(
         in_channels=3,
         out_channels=64,
@@ -27,10 +27,10 @@ def get_cifar_resnet18(num_classes: int = 10, pretrained: bool = False) -> nn.Mo
         padding=1,
         bias=False,
     )
-    # İlk max pooling katmanını etkisiz hale getir (identity)
+    # Disable the first max pooling layer (identity)
     model.maxpool = nn.Identity()
     
-    # Son tam bağlantılı (fc) katmanı 10 sınıfa eşle
+    # Map the final fully connected (fc) layer to 10 classes
     model.fc = nn.Linear(model.fc.in_features, num_classes)
     
     return model

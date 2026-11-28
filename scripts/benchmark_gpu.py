@@ -1,15 +1,14 @@
 """
-Faz 0 Donanım Kıyaslama Betiği: ResNet-18 TENT Koşumu (RTX 4050 GPU)
+Phase 0 Hardware Benchmark Script: ResNet-18 TENT Run (RTX 4050 GPU)
 
-Bu betik:
-1. Yerel NVIDIA GeForce RTX 4050 Laptop GPU üzerinde ResNet-18 modelini başlatır.
-2. Wang et al. (2021) TENT algoritmasını (BN afin optimizasyonu, lr=1e-3 [VERIFY], 1 adım) kurar.
-3. 10.000 test örneği (standart CIFAR-10 test boyutu) üzerinden:
-   - Farklı parti boyutları (N in {1, 4, 16, 64, 200}) için
-   - CUDA zaman ölçümü (torch.cuda.Event ile hassas milisaniye ölçümü)
-   - Tepe VRAM tüketimi (torch.cuda.max_memory_allocated)
-   ölçümlerini yapar.
-4. Ölçülen gerçek değerleri JSON ve konsol tablosu olarak raporlar.
+This script:
+1. Initializes a ResNet-18 model on the local NVIDIA GeForce RTX 4050 Laptop GPU.
+2. Sets up the Wang et al. (2021) TENT algorithm (BN affine optimization, lr=1e-3 [VERIFY], 1 step).
+3. Over 10,000 test samples (the standard CIFAR-10 test size) it measures:
+   - for different batch sizes (N in {1, 4, 16, 64, 200}),
+   - CUDA time (precise millisecond timing with torch.cuda.Event),
+   - peak VRAM usage (torch.cuda.max_memory_allocated).
+4. Reports the measured values as JSON and as a console table.
 """
 
 import os
@@ -26,7 +25,7 @@ from src.methods.tent import configure_tent_model, collect_tent_params, TentAdap
 
 def benchmark_tent_on_gpu():
     if not torch.cuda.is_available():
-        print("[HATA] CUDA uyumlu GPU bulunamadı!")
+        print("[ERROR] No CUDA-capable GPU found!")
         sys.exit(1)
 
     device = torch.device("cuda:0")
@@ -34,17 +33,17 @@ def benchmark_tent_on_gpu():
     total_vram_gb = torch.cuda.get_device_properties(device).total_memory / (1024**3)
 
     print("=" * 70)
-    print("FAZ 0 DONANIM KIYASLAMA TESTİ: RESNET-18 TENT ADAPTASYON KOŞUMU")
-    print(f"Kullanılan Donanım: {gpu_name}")
-    print(f"Toplam VRAM: {total_vram_gb:.2f} GB")
-    print(f"PyTorch Sürümü: {torch.__version__}, CUDA: {torch.version.cuda}")
+    print("PHASE 0 HARDWARE BENCHMARK: RESNET-18 TENT ADAPTATION RUN")
+    print(f"Hardware: {gpu_name}")
+    print(f"Total VRAM: {total_vram_gb:.2f} GB")
+    print(f"PyTorch version: {torch.__version__}, CUDA: {torch.version.cuda}")
     print("=" * 70)
 
-    # 10.000 test örneği (CIFAR boyutu: 32x32x3)
+    # 10,000 test samples (CIFAR size: 32x32x3)
     total_test_samples = 10000
     batch_sizes = [1, 4, 16, 64, 200]
 
-    # Bellekte 10.000 yapay örnek oluştur (saf hesaplama ve bellek ölçümü için)
+    # Create 10,000 synthetic samples in memory (for pure compute and memory measurement)
     synthetic_images = torch.randn(total_test_samples, 3, 32, 32, dtype=torch.float32)
     synthetic_labels = torch.randint(0, 10, (total_test_samples,), dtype=torch.int64)
     dataset = TensorDataset(synthetic_images, synthetic_labels)
@@ -57,10 +56,10 @@ def benchmark_tent_on_gpu():
     }
 
     for bsz in batch_sizes:
-        print(f"\n>>> Test Ediliyor: Batch Size N = {bsz} (Toplam {total_test_samples} örnek)...")
+        print(f"\n>>> Testing: Batch Size N = {bsz} ({total_test_samples} samples in total)...")
         loader = DataLoader(dataset, batch_size=bsz, shuffle=False)
 
-        # Modeli ve TENT uyarlayıcısını sıfırla
+        # Reset the model and the TENT adapter
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats(device)
 
@@ -70,7 +69,7 @@ def benchmark_tent_on_gpu():
         optimizer = optim.Adam(params, lr=1e-3)
         adapter = TentAdapter(model, optimizer, steps=1)
 
-        # Isınma (Warm-up): 3 batch
+        # Warm-up: 3 batches
         warmup_loader = DataLoader(dataset, batch_size=bsz, shuffle=False)
         for i, (imgs, _) in enumerate(warmup_loader):
             if i >= 3:
@@ -81,7 +80,7 @@ def benchmark_tent_on_gpu():
         torch.cuda.synchronize()
         torch.cuda.reset_peak_memory_stats(device)
 
-        # Hassas CUDA zamanlayıcıları
+        # Precise CUDA timers
         start_event = torch.cuda.Event(enable_timing=True)
         end_event = torch.cuda.Event(enable_timing=True)
 
@@ -102,9 +101,9 @@ def benchmark_tent_on_gpu():
 
         samples_per_sec = total_test_samples / elapsed_cuda_s
 
-        print(f"  -> CUDA Süresi: {elapsed_cuda_s:.2f} saniye ({elapsed_cuda_s/60:.2f} dakika)")
-        print(f"  -> İşleme Hızı: {samples_per_sec:.1f} örnek/saniye")
-        print(f"  -> Tepe VRAM Kullanımı: {peak_vram_mb:.1f} MB (Toplamın %{peak_vram_mb / (total_vram_gb * 1024) * 100:.1f}'i)")
+        print(f"  -> CUDA time: {elapsed_cuda_s:.2f} seconds ({elapsed_cuda_s/60:.2f} minutes)")
+        print(f"  -> Throughput: {samples_per_sec:.1f} samples/second")
+        print(f"  -> Peak VRAM usage: {peak_vram_mb:.1f} MB ({peak_vram_mb / (total_vram_gb * 1024) * 100:.1f}% of total)")
 
         benchmark_results["configurations"][f"batch_size_{bsz}"] = {
             "batch_size": bsz,
@@ -115,7 +114,7 @@ def benchmark_tent_on_gpu():
             "vram_utilization_pct": peak_vram_mb / (total_vram_gb * 1024) * 100.0,
         }
 
-    # Sonuçları JSON olarak kaydet
+    # Save the results as JSON
     out_dir = os.path.join("results", "logs")
     os.makedirs(out_dir, exist_ok=True)
     out_file = os.path.join(out_dir, "phase0_gpu_benchmark.json")
@@ -123,7 +122,7 @@ def benchmark_tent_on_gpu():
         json.dump(benchmark_results, f, indent=2, ensure_ascii=False)
 
     print("\n" + "=" * 70)
-    print(f"Kıyaslama tamamlandı. Sonuçlar kaydedildi -> {out_file}")
+    print(f"Benchmark finished. Results saved -> {out_file}")
     print("=" * 70)
 
 

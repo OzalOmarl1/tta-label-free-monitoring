@@ -1,5 +1,5 @@
-Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
-[ThermalGuard] başladı | CPU 83.05000000000001 °C (perfcounter_thermalzone) | GPU 48.93 °C | limitler CPU 85.0 / GPU 80.0
+Total jobs: 141 | to do: 141 | device: cuda
+[ThermalGuard] started | CPU 83.05000000000001 °C (perfcounter_thermalzone) | GPU 48.93 °C | limits CPU 85.0 / GPU 80.0
 [   1/141] N64      Source       val                s45 st2026 acc= 94.52   6.8s | GPU 63.32 CPU 83.05000000000001 warn
 [   2/141] N64      BN-adapt     val                s45 st2026 acc= 92.56   4.9s | GPU 62.47 CPU 67.05000000000001 ok
 [   3/141] N64      TENT         val                s45 st2026 acc= 92.64   7.1s | GPU 64.37 CPU 67.05000000000001 ok
@@ -82,8 +82,8 @@ Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
 [  80/141] sorted64 TENT         zoom_blur          s45 st2026 acc= 21.05  17.0s | GPU 70.82 CPU 77.05000000000001 ok
 [  81/141] sorted64 Source       snow               s45 st2026 acc= 74.01   6.2s | GPU 69.43 CPU 77.05000000000001 ok
 
-[ThermalGuard] SICAKLIK SINIRI: CPU=85.05000000000001 GPU=70.77 °C -> iş yükü duraklatıldı (devam eşiği: CPU<=77.0, GPU<=72.0)
-[ThermalGuard] soğudu, devam ediliyor (20 sn bekleme).
+[ThermalGuard] TEMPERATURE LIMIT: CPU=85.05000000000001 GPU=70.77 °C -> workload paused (resume threshold: CPU<=77.0, GPU<=72.0)
+[ThermalGuard] cooled down, resuming (20 s wait).
 [  82/141] sorted64 BN-adapt     snow               s45 st2026 acc= 21.04  26.1s | GPU 69.15 CPU 74.05000000000001 ok
 [  83/141] sorted64 TENT         snow               s45 st2026 acc= 20.38  14.5s | GPU 70.54 CPU 81.05000000000001 warn
 [  84/141] sorted64 Source       frost              s45 st2026 acc= 57.33  11.2s | GPU 67.77 CPU 71.05000000000001 ok
@@ -95,22 +95,22 @@ Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
 [  90/141] sorted64 Source       brightness         s45 st2026 acc= 88.88   4.3s | GPU 71.16 CPU 75.05000000000001 ok
 [  91/141] sorted64 BN-adapt     brightness         s45 st2026 acc= 23.55   4.3s | GPU 70.57 CPU 75.05000000000001 ok
 
-[ThermalGuard] SICAKLIK SINIRI: CPU=85.05000000000001 GPU=70.34 °C -> iş yükü duraklatıldı (devam eşiği: CPU<=77.0, GPU<=72.0)
-[ThermalGuard] soğudu, devam ediliyor (20 sn bekleme).
+[ThermalGuard] TEMPERATURE LIMIT: CPU=85.05000000000001 GPU=70.34 °C -> workload paused (resume threshold: CPU<=77.0, GPU<=72.0)
+[ThermalGuard] cooled down, resuming (20 s wait).
 [  92/141] sorted64 TENT         brightness         s45 st2026 acc= 22.50  30.2s | GPU 59.41 CPU 56.05000000000001 ok
 [  93/141] sorted64 Source       contrast           s45 st2026 acc= 28.56   6.1s | GPU 65.07 CPU 56.05000000000001 ok
 [  94/141] sorted64 BN-adapt     contrast           s45 st2026 acc= 23.68   6.3s | GPU 65.75 CPU 73.05000000000001 ok
 [  95/141] sorted64 TENT         contrast           s45 st2026 acc= 19.63  12.8s | GPU 67.77 CPU 75.05000000000001 ok
 [  96/141] sorted64 Source       elastic_transform  s45 st2026 acc= 73.97   6.2s | GPU 67.85 CPU 75.05000000000001 ok
 
-[ThermalGuard] SICAKLIK SINIRI: CPU=85.05000000000001 GPU=67.91 °C -> iş yükü duraklatıldı (devam eşiği: CPU<=77.0, GPU<=72.0)
-[ThermalGuard] soğudu, devam ediliyor (35 sn bekleme).
+[ThermalGuard] TEMPERATURE LIMIT: CPU=85.05000000000001 GPU=67.91 °C -> workload paused (resume threshold: CPU<=77.0, GPU<=72.0)
+[ThermalGuard] cooled down, resuming (35 s wait).
 [  97/141] sorted64 BN-adapt     elastic_transform  s45 st2026 acc= 19.63  41.1s | GPU 69.15 CPU 73.05000000000001 ok
 [  98/141] sorted64 TENT         elastic_transform  s45 st2026 acc= 18.41  13.8s | GPU 69.29 CPU 83.05000000000001 warn
 [  99/141] sorted64 Source       pixelate           s45 st2026 acc= 45.30  12.4s | GPU 67.34 CPU 83.05000000000001 warn
 
-[ThermalGuard] SICAKLIK SINIRI: CPU=86.05000000000001 GPU=65.53 °C -> iş yükü duraklatıldı (devam eşiği: CPU<=77.0, GPU<=72.0)
-[ThermalGuard] soğudu, devam ediliyor (35 sn bekleme).
+[ThermalGuard] TEMPERATURE LIMIT: CPU=86.05000000000001 GPU=65.53 °C -> workload paused (resume threshold: CPU<=77.0, GPU<=72.0)
+[ThermalGuard] cooled down, resuming (35 s wait).
 [ 100/141] sorted64 BN-adapt     pixelate           s45 st2026 acc= 20.94  41.2s | GPU 68.79 CPU 69.05000000000001 ok
 [ 101/141] sorted64 TENT         pixelate           s45 st2026 acc= 19.75  15.3s | GPU 68.93 CPU 81.05000000000001 warn
 [ 102/141] sorted64 Source       jpeg_compression   s45 st2026 acc= 73.21  10.2s | GPU 66.18 CPU 71.05000000000001 ok
@@ -127,8 +127,8 @@ Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
 [ 113/141] iid64    TENT-lr1e-2  shot_noise         s45 st2026 acc= 37.02  17.4s | GPU 68.81 CPU 82.05000000000001 warn
 [ 114/141] iid64    TENT-after   impulse_noise      s45 st2026 acc= 69.26  17.0s | GPU 69.35 CPU 79.05000000000001 ok
 
-[ThermalGuard] SICAKLIK SINIRI: CPU=88.05000000000001 GPU=68.27 °C -> iş yükü duraklatıldı (devam eşiği: CPU<=77.0, GPU<=72.0)
-[ThermalGuard] soğudu, devam ediliyor (20 sn bekleme).
+[ThermalGuard] TEMPERATURE LIMIT: CPU=88.05000000000001 GPU=68.27 °C -> workload paused (resume threshold: CPU<=77.0, GPU<=72.0)
+[ThermalGuard] cooled down, resuming (20 s wait).
 [ 115/141] iid64    TENT-lr1e-2  impulse_noise      s45 st2026 acc= 30.89  33.5s | GPU 65.92 CPU 72.05000000000001 ok
 [ 116/141] iid64    TENT-after   defocus_blur       s45 st2026 acc= 86.88  16.7s | GPU 68.02 CPU 70.05000000000001 ok
 [ 117/141] iid64    TENT-lr1e-2  defocus_blur       s45 st2026 acc= 37.13  13.0s | GPU 69.72 CPU 70.05000000000001 ok
@@ -136,16 +136,16 @@ Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
 [ 119/141] iid64    TENT-lr1e-2  glass_blur         s45 st2026 acc= 24.13  12.9s | GPU 69.29 CPU 75.05000000000001 ok
 [ 120/141] iid64    TENT-after   motion_blur        s45 st2026 acc= 84.13  16.8s | GPU 69.15 CPU 75.05000000000001 ok
 
-[ThermalGuard] SICAKLIK SINIRI: CPU=85.05000000000001 GPU=69.01 °C -> iş yükü duraklatıldı (devam eşiği: CPU<=77.0, GPU<=72.0)
-[ThermalGuard] soğudu, devam ediliyor (20 sn bekleme).
+[ThermalGuard] TEMPERATURE LIMIT: CPU=85.05000000000001 GPU=69.01 °C -> workload paused (resume threshold: CPU<=77.0, GPU<=72.0)
+[ThermalGuard] cooled down, resuming (20 s wait).
 [ 121/141] iid64    TENT-lr1e-2  motion_blur        s45 st2026 acc= 36.79  33.2s | GPU 59.04 CPU 65.05000000000001 ok
 [ 122/141] iid64    TENT-after   zoom_blur          s45 st2026 acc= 87.23  16.8s | GPU 66.29 CPU 74.05000000000001 ok
 [ 123/141] iid64    TENT-lr1e-2  zoom_blur          s45 st2026 acc= 36.06  12.8s | GPU 67.31 CPU 75.05000000000001 ok
 [ 124/141] iid64    TENT-after   snow               s45 st2026 acc= 81.82  16.5s | GPU 69.66 CPU 79.05000000000001 ok
 [ 125/141] iid64    TENT-lr1e-2  snow               s45 st2026 acc= 38.90  13.2s | GPU 68.41 CPU 79.05000000000001 ok
 
-[ThermalGuard] SICAKLIK SINIRI: CPU=86.05000000000001 GPU=69.58 °C -> iş yükü duraklatıldı (devam eşiği: CPU<=77.0, GPU<=72.0)
-[ThermalGuard] soğudu, devam ediliyor (20 sn bekleme).
+[ThermalGuard] TEMPERATURE LIMIT: CPU=86.05000000000001 GPU=69.58 °C -> workload paused (resume threshold: CPU<=77.0, GPU<=72.0)
+[ThermalGuard] cooled down, resuming (20 s wait).
 [ 126/141] iid64    TENT-after   frost              s45 st2026 acc= 81.23  37.3s | GPU 55.76 CPU 55.05000000000001 ok
 [ 127/141] iid64    TENT-lr1e-2  frost              s45 st2026 acc= 31.39  13.0s | GPU 64.79 CPU 73.05000000000001 ok
 [ 128/141] iid64    TENT-after   fog                s45 st2026 acc= 84.44  19.6s | GPU 65.05 CPU 81.05000000000001 warn
@@ -155,8 +155,8 @@ Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
 [ 132/141] iid64    TENT-after   contrast           s45 st2026 acc= 82.76  17.0s | GPU 68.16 CPU 74.05000000000001 ok
 [ 133/141] iid64    TENT-lr1e-2  contrast           s45 st2026 acc= 32.28  12.9s | GPU 69.77 CPU 74.05000000000001 ok
 
-[ThermalGuard] SICAKLIK SINIRI: CPU=85.05000000000001 GPU=68.98 °C -> iş yükü duraklatıldı (devam eşiği: CPU<=77.0, GPU<=72.0)
-[ThermalGuard] soğudu, devam ediliyor (20 sn bekleme).
+[ThermalGuard] TEMPERATURE LIMIT: CPU=85.05000000000001 GPU=68.98 °C -> workload paused (resume threshold: CPU<=77.0, GPU<=72.0)
+[ThermalGuard] cooled down, resuming (20 s wait).
 [ 134/141] iid64    TENT-after   elastic_transform  s45 st2026 acc= 76.02  37.1s | GPU 65.81 CPU 71.05000000000001 ok
 [ 135/141] iid64    TENT-lr1e-2  elastic_transform  s45 st2026 acc= 29.48  12.5s | GPU 66.97 CPU 70.05000000000001 ok
 [ 136/141] iid64    TENT-after   pixelate           s45 st2026 acc= 80.53  16.9s | GPU 67.85 CPU 76.05000000000001 ok
@@ -165,4 +165,4 @@ Toplam iş: 141 | yapılacak: 141 | cihaz: cuda
 [ 139/141] iid64    TENT-lr1e-2  jpeg_compression   s45 st2026 acc= 43.36  13.9s | GPU 67.85 CPU 82.05000000000001 warn
 [ 140/141] iid64    TENT-after   cifar10_1          s45 st2026 acc= 83.20   4.9s | GPU 64.73 CPU 82.05000000000001 warn
 [ 141/141] iid64    TENT-lr1e-2  cifar10_1          s45 st2026 acc= 66.00   3.8s | GPU 65.58 CPU 82.05000000000001 warn
-Bitti. Süre 24.2 dk | termal özet: {'n_pauses': 8, 'paused_seconds': 190.0, 'n_warn_sleeps': 3982, 'cpu_limit': 85.0, 'gpu_limit': 80.0, 'cpu_source': 'perfcounter_thermalzone'}
+Done. Time 24.2 min | thermal summary: {'n_pauses': 8, 'paused_seconds': 190.0, 'n_warn_sleeps': 3982, 'cpu_limit': 85.0, 'gpu_limit': 80.0, 'cpu_source': 'perfcounter_thermalzone'}

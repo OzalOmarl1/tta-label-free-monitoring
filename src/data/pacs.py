@@ -1,21 +1,21 @@
 """
-PACS Stil/Alan Kayması (Style/Domain Shift) Veri Kümesi Modülü
+PACS Style/Domain Shift Dataset Module
 
-PACS Veri Kümesi (Li et al., ICCV 2017):
-4 farklı stil/alan (domain) içerir:
+PACS dataset (Li et al., ICCV 2017):
+Contains 4 different styles/domains:
 - Photo (P)
 - Art Painting (A)
 - Cartoon (C)
 - Sketch (S)
 
-7 kategori (sınıf):
+7 categories (classes):
 dog, elephant, giraffe, guitar, horse, house, person
 
-Bu modül:
-1. PACS veri kümesinin dizin yapısını veya standart ayrım dosyalarını (splits) okur.
-2. 32x32 boyutuna yeniden boyutlandırma (ResNet-18 CIFAR mimarisiyle tam uyum) ve
-   normalizasyon seçenekleri sunar.
-3. PyTorch Dataset ve DataLoader arayüzü sunar.
+This module:
+1. Reads the PACS directory structure or the standard split files.
+2. Offers resizing to 32x32 (fully compatible with the ResNet-18 CIFAR architecture) and
+   normalization options.
+3. Provides a PyTorch Dataset and DataLoader interface.
 """
 
 import os
@@ -33,8 +33,8 @@ PACS_CLASSES = ["dog", "elephant", "giraffe", "guitar", "horse", "house", "perso
 
 class PACSDataset(Dataset):
     """
-    PACS Stil/Alan Kayması Dataset sınıfı.
-    Görseller dizin formatında (root/domain/class/image.jpg) veya liste formatında okunabilir.
+    PACS style/domain shift Dataset class.
+    Images can be read in directory format (root/domain/class/image.jpg) or list format.
     """
 
     def __init__(
@@ -46,14 +46,14 @@ class PACSDataset(Dataset):
     ):
         """
         Args:
-            domain: 'photo', 'art_painting', 'cartoon', veya 'sketch'
-            root: PACS verisinin bulunduğu kök dizin
-            transform: İsteğe bağlı görsel dönüşümleri
-            image_size: CIFAR-10 uyumlu uzamsal boyut (varsayılan: 32)
+            domain: 'photo', 'art_painting', 'cartoon', or 'sketch'
+            root: Root directory containing the PACS data
+            transform: Optional image transforms
+            image_size: CIFAR-10 compatible spatial size (default: 32)
         """
         domain_lower = domain.lower()
         if domain_lower not in PACS_DOMAINS:
-            raise ValueError(f"Geçersiz PACS domain: '{domain}'. Geçerli olanlar: {PACS_DOMAINS}")
+            raise ValueError(f"Invalid PACS domain: '{domain}'. Valid options: {PACS_DOMAINS}")
 
         self.domain = domain_lower
         self.root = root
@@ -64,10 +64,10 @@ class PACSDataset(Dataset):
         self._load_samples()
 
     def _load_samples(self) -> None:
-        """Dizin hiyerarşisini tarayarak görsel yollarını ve etiketleri yükler."""
+        """Walks the directory hierarchy and loads image paths and labels."""
         domain_dir = os.path.join(self.root, self.domain)
         if not os.path.exists(domain_dir):
-            # Dosya sistemi büyük/küçük harf duyarlılığı için kontrol
+            # Check for file-system case sensitivity
             alt_dirs = [d for d in os.listdir(self.root) if d.lower() == self.domain] if os.path.exists(self.root) else []
             if alt_dirs:
                 domain_dir = os.path.join(self.root, alt_dirs[0])
@@ -106,8 +106,8 @@ def get_pacs_dataloader(
     image_size: int = 32,
 ) -> DataLoader:
     """
-    PACS belirli bir stil/alan için DataLoader döndürür.
-    Görselleri CIFAR-10 uyumlu 32x32 boyutuna çeker ve standart CIFAR-10 normalizasyonu uygular.
+    Returns a DataLoader for a given PACS style/domain.
+    Resizes images to the CIFAR-10 compatible 32x32 size and applies standard CIFAR-10 normalization.
     """
     test_transform = transforms.Compose([
         transforms.Resize((image_size, image_size)),

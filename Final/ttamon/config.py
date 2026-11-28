@@ -1,29 +1,29 @@
-"""Deney tasarımı — tüm sabitler tek yerde (ön kayıt: PREREGISTRATION.md)."""
+"""Experiment design: all constants in one place (preregistration: PREREGISTRATION.md)."""
 
-MODEL_SEEDS = [42, 43, 44, 45, 46]        # bağımsız eğitilmiş 5 kaynak model
-MAIN_STREAM_SEED = 2026                    # tüm modeller AYNI akışı görür (model ve akış etkisi ayrıştırılır)
-STREAM_ABLATION_SEEDS = [11, 12, 13]       # akış sırası varyansı (yalnızca model 42)
+MODEL_SEEDS = [42, 43, 44, 45, 46]        # 5 independently trained source models
+MAIN_STREAM_SEED = 2026                    # all models see the SAME stream (model and stream effects are separated)
+STREAM_ABLATION_SEEDS = [11, 12, 13]       # stream-order variance (model 42 only)
 STREAM_ABLATION_MODEL = 42
 
-# koşul adı -> (akış türü, batch size)
+# condition name -> (stream type, batch size)
 CONDITIONS = {
-    "iid64": ("iid", 64),        # ana koşul: i.i.d. akış, N=64
-    "sorted64": ("sorted", 64),  # i.i.d. olmayan (etiket-sıralı) akış, N=64
+    "iid64": ("iid", 64),        # main condition: i.i.d. stream, N=64
+    "sorted64": ("sorted", 64),  # non-i.i.d. (label-sorted) stream, N=64
 }
-# SAPMA (PREREGISTRATION.md §Sapmalar): "iid16" (N=16) koşulu ve TENT lr=1e-4 ablasyonu, termal kısıtlar
-# nedeniyle hiçbir sonuç görülmeden kapsamdan çıkarıldı.
+# DEVIATION (PREREGISTRATION.md §Deviations): the "iid16" (N=16) condition and the TENT lr=1e-4 ablation were
+# dropped from scope because of thermal constraints, before any results were seen.
 DROPPED_CONDITIONS = {"iid16": ("iid", 16)}
 
 MAIN_METHODS = ["Source", "BN-adapt", "TENT"]
 
-# yöntem varyantı adı -> (temel yöntem, kwargs)
+# method variant name -> (base method, kwargs)
 VARIANTS = {
     "Source": ("Source", {}),
     "BN-adapt": ("BN-adapt", {}),
     "TENT": ("TENT", {"lr": 1e-3, "steps": 1, "predict": "official"}),
-    "TENT-after": ("TENT", {"lr": 1e-3, "steps": 1, "predict": "after_update"}),  # orijinal kodun davranışı
+    "TENT-after": ("TENT", {"lr": 1e-3, "steps": 1, "predict": "after_update"}),  # behaviour of the original code
     "TENT-lr1e-4": ("TENT", {"lr": 1e-4, "steps": 1, "predict": "official"}),
     "TENT-lr1e-2": ("TENT", {"lr": 1e-2, "steps": 1, "predict": "official"}),
 }
-ABLATION_VARIANTS = ["TENT-after", "TENT-lr1e-2"]   # yalnızca iid64'te
-STREAM_METHODS = ["BN-adapt", "TENT"]   # Source tahminleri akış sırasından bağımsızdır
+ABLATION_VARIANTS = ["TENT-after", "TENT-lr1e-2"]   # iid64 only
+STREAM_METHODS = ["BN-adapt", "TENT"]   # Source predictions do not depend on stream order

@@ -1,15 +1,15 @@
 """
-CIFAR-10.1 Doğal Dağılım Kayması (Natural Distribution Shift) Veri Kümesi Modülü
+CIFAR-10.1 Natural Distribution Shift Dataset Module
 
 CIFAR-10.1 (Recht et al., 2018 / 2019):
-CIFAR-10 test setinin toplandığı Tiny Images arama motoru protokolü birebir tekrarlanarak
-oluşturulmuş bağımsız ve yeni bir test kümesidir.
-v6 sürümü toplam 2.000 test görseli ve etiketini içerir.
+An independent, new test set built by exactly replicating the Tiny Images search-engine
+protocol used to collect the CIFAR-10 test set.
+Version v6 contains 2,000 test images and their labels.
 
-Bu modül:
-1. CIFAR-10.1 v6 verisini resmi GitHub deposundan indirir (eğer yoksa).
-2. Veriyi NumPy formatından PyTorch Dataset'e dönüştürür.
-3. CIFAR-10 ile aynı normalizasyonu uygular.
+This module:
+1. Downloads the CIFAR-10.1 v6 data from the official GitHub repository (if missing).
+2. Converts the data from NumPy format into a PyTorch Dataset.
+3. Applies the same normalization as CIFAR-10.
 """
 
 import os
@@ -29,7 +29,7 @@ CIFAR10_1_URL_LABELS = "https://raw.githubusercontent.com/modestyachts/CIFAR-10.
 
 class CIFAR10Point1Dataset(Dataset):
     """
-    CIFAR-10.1 v6 Test Veri Kümesi PyTorch Dataset sınıfı.
+    PyTorch Dataset class for the CIFAR-10.1 v6 test set.
     """
 
     def __init__(
@@ -40,9 +40,9 @@ class CIFAR10Point1Dataset(Dataset):
     ):
         """
         Args:
-            root: Dosyaların saklanacağı temel dizin.
-            transform: Görsel dönüşümleri.
-            download: Veri yoksa otomatik indirilsin mi?
+            root: Base directory where the files are stored.
+            transform: Image transforms.
+            download: Download automatically if the data is missing?
         """
         self.root = os.path.join(root, "cifar10_1")
         self.transform = transform
@@ -56,25 +56,25 @@ class CIFAR10Point1Dataset(Dataset):
 
         if not os.path.exists(data_path) or not os.path.exists(labels_path):
             raise RuntimeError(
-                f"CIFAR-10.1 verisi {self.root} içinde bulunamadı. "
-                "Lütfen download=True olarak ayarlayın."
+                f"CIFAR-10.1 data not found in {self.root}. "
+                "Please set download=True."
             )
 
         self.data = np.load(data_path)  # (2000, 32, 32, 3) uint8
         self.targets = np.load(labels_path).astype(np.int64)  # (2000,) int64
 
         assert len(self.data) == len(self.targets) == 2000, (
-            f"CIFAR-10.1 v6 beklenen 2000 örnek yerine {len(self.data)} örnek içeriyor!"
+            f"CIFAR-10.1 v6 contains {len(self.data)} samples instead of the expected 2000!"
         )
 
     def _download(self, data_path: str, labels_path: str) -> None:
-        """Veri ve etiket dosyalarını resmi GitHub deposundan indirir."""
+        """Downloads the data and label files from the official GitHub repository."""
         if not os.path.exists(data_path):
-            print(f"CIFAR-10.1 v6 görselleri indiriliyor -> {data_path}...")
+            print(f"Downloading CIFAR-10.1 v6 images -> {data_path}...")
             urllib.request.urlretrieve(CIFAR10_1_URL_DATA, data_path)
 
         if not os.path.exists(labels_path):
-            print(f"CIFAR-10.1 v6 etiketleri indiriliyor -> {labels_path}...")
+            print(f"Downloading CIFAR-10.1 v6 labels -> {labels_path}...")
             urllib.request.urlretrieve(CIFAR10_1_URL_LABELS, labels_path)
 
     def __len__(self) -> int:
@@ -84,7 +84,7 @@ class CIFAR10Point1Dataset(Dataset):
         img_arr = self.data[idx]
         target = self.targets[idx]
 
-        # NumPy dizisini PIL görseline çevir
+        # Convert the NumPy array to a PIL image
         img = Image.fromarray(img_arr)
 
         if self.transform is not None:
@@ -100,7 +100,7 @@ def get_cifar10_1_dataloader(
     download: bool = True,
 ) -> DataLoader:
     """
-    CIFAR-10.1 için DataLoader döndürür.
+    Returns a DataLoader for CIFAR-10.1.
     """
     test_transform = transforms.Compose([
         transforms.ToTensor(),

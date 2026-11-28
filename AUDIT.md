@@ -1,55 +1,55 @@
-# AUDIT.md — Depo Denetim Raporu
+# AUDIT.md — Repository Audit Report
 
-**Denetim tarihi:** 2026-11-08
-**Kapsam:** `src/`, `scripts/`, `tests/`, `data/`, `results/` (loglar + `OVERNIGHT_REPORT.md`), `Vize/` (proposal.html, sunum.html, kaynakca_dogrulama.md).
-**Yöntem:** Kodun tamamı okundu; testler çalıştırıldı; iddialar `Final/scripts/verify_audit.py` ile gerçek çalıştırmalarla yeniden hesaplandı (çıktı: `Final/results/logs/audit_verification.json`). Kaynakça API ile yeniden doğrulandı (`Final/scripts/verify_refs.py`).
+**Audit date:** 2026-11-08
+**Scope:** `src/`, `scripts/`, `tests/`, `data/`, `results/` (logs + `OVERNIGHT_REPORT.md`), `Vize/` (proposal.html, sunum.html, kaynakca_dogrulama.md).
+**Method:** The entire code base was read; the tests were run; claims were recomputed with real runs via `Final/scripts/verify_audit.py` (output: `Final/results/logs/audit_verification.json`). The bibliography was re-verified via API (`Final/scripts/verify_refs.py`).
 
-Durum etiketleri: **DÜZELTİLDİ** · **DOĞRULANDI** (iddia doğru çıktı) · **DOĞRULANAMADI** (kanıt mevcut değil) · **BELGELENDİ** (düzeltilemez; sınırlılık olarak raporlandı).
+Status labels: **FIXED** · **VERIFIED** (the claim turned out to be correct) · **COULD NOT BE VERIFIED** (no evidence available) · **DOCUMENTED** (cannot be fixed; reported as a limitation).
 
-## Özet tablo
+## Summary table
 
-| # | Önem | Bulgu | Durum |
+| # | Severity | Finding | Status |
 |---|---|---|---|
-| A1 | Yüksek | `scripts/verify_datasets.py` var olmayan `ALL_CORRUPTIONS`'ı import ediyor → betik hiç çalışmıyor | DÜZELTİLDİ |
-| A2 | Yüksek | `src/evaluate_phase1.verify_checkpoint_integrity` eski tek-anahtarlı hash formatını (`meta["sha256"]`) bekliyor; hash dosyası tohum bazlı formata geçtiği için `KeyError` → `scripts/run_phase1.py` çalışmıyor | DÜZELTİLDİ |
-| A3 | Orta | `src/train_source.py` tohumu sabit kodluyor (42) ve log'u tohum eksiz dosyaya yazıyor; seed 43/44 modelleri depoda olmayan sürümlenmemiş bir değişiklikle üretilmiş | DÜZELTİLDİ (CLI + tohum ekli log; Final'de yeni betik) |
-| A4 | Yüksek | `scripts/benchmark_e2e.py`'de TENT optimizer'ı BN dönüşümünden ÖNCE `model.parameters()` ile kuruluyor → yeni BN afin parametreleri optimizer'da yok, **TENT hiç güncellenmiyor**; öneri belgesindeki TENT süreleri bu hatalı yapılandırmadan geliyor | DÜZELTİLDİ (gösterim: V6) |
-| A5 | Yüksek | `src/methods/tent.py` tahmini güncellemeden SONRA ikinci bir ileri geçişle üretiyor; resmi Tent'te tahmin, kaybın hesaplandığı ileri geçişten gelir. Faz-1 TENT sayıları bu sapmalı protokolle üretilmiş | DÜZELTİLDİ (`predict` parametresi; Final'de resmi protokol; etki ablasyonla ölçüldü) |
-| A6 | Yüksek | Bozulma başına "%95 GA"lar n=3 tohumun bootstrap'ı → 15/15 bozulmada aralık tam olarak [min, max]; %95 GA değildir | DÜZELTİLDİ (Final'de t-GA / hiyerarşik bootstrap / Wilcoxon) |
-| A7 | Yüksek | Raporda "Gürültü ailesi GA [%7.09, %9.21]" — hiç hesaplanmamış; iki farklı bozulmanın aralık uçlarının birleştirilmesi (ve gerçek alt uç 6.32) | DÜZELTİLDİ (doğru t-GA, n=3: [5.79, 9.84]) |
-| A8 | Orta | "GATE B: tohum 42 önceki Faz-1 ile 0.00 farkla örtüştü" — önceki sonuç dosyasının üzerine yazılmış; karşılaştırma kanıtı yok | DOĞRULANAMADI → yerine bağımsız yeniden üretim yapıldı (V3) |
-| A9 | Orta | "Tohum" tanımı model + akış sırasını birleştiriyor; model varyansı ile akış varyansı ayrıştırılamıyor | DÜZELTİLDİ (Final'de ayrı faktörler + akış ablasyonu) |
-| A10 | Düşük | Seed 42 eğitim süresi log'da tam 47.5 dk (diğerleri tam hassasiyetli float) — elle girilmiş olabilir | DOĞRULANAMADI |
-| A11 | Yüksek | Kaynakça: Recht ve ark. "Do CIFAR-10 Classifiers Generalize to CIFAR-10?" ICML 2019 olarak verilmiş; bu çalışma arXiv:1806.00451 (2018) ön baskısıdır (ICML 2019 makalesi ImageNet sürümüdür) | DÜZELTİLDİ |
-| A12 | Orta | `Vize/kaynakca_dogrulama.md` "MATCH (Düzeltildi)" diyor ama `scripts/verify_refs.py` hâlâ yanlış yazar/arXiv kimliği içeriyor → rapor betikten üretilemez (elle düzenlenmiş); yıl kontrolü ±1 tolerans (2019↔2018 hatası yakalanmıyor); yayın yeri hiç doğrulanmıyor | DÜZELTİLDİ (yeni betik; tam eşleşme; yayın yeri API'den) |
-| A13 | Düşük | Öneri belgesi kaynakçayı "Tümü [VERIFY]" diye etiketlerken doğrulama raporu "tümü MATCH" diyor — tutarsız durum | DÜZELTİLDİ (yeni öneri) |
-| A14 | Orta | Bütçe modeli: Protokol A (60 koşum) "≈8 dk/tohum" tahmini; ölçülen Faz-1 135 koşum = 37.17 dk (≈12.4 dk/tohum, 45 koşum) → ~2× düşük tahmin; Protokol B'de CIFAR-10.1 koşumları ve doğrulayıcı hücrelerin 5–10 akışı bütçelenmemiş; EATA 15 sn varsayım | BELGELENDİ (Final'de bütçe ölçülen sürelerden) |
-| A15 | Orta | EATA "ana deney yöntemi" olarak listelenmiş ama uygulanmamış; Fisher betiği hiç çalıştırılmamış; H1 EATA'ya bağımlı | BELGELENDİ (pivot sonrası kapsam dışı) |
-| A16 | Düşük | `data/cifar-10-python.tar.gz` 2.2 MB, bozuk (gzip akışı yarıda kesik); kullanılmıyor | BELGELENDİ (parquet kullanılıyor; dosya silinmedi) |
-| A17 | Orta | CIFAR-10-C resmi olmayan bir HF aynasından (YashP54/cifar10-c), sabit 128 baytlık npy başlığı varsayımıyla HTTP Range ile indirilmiş; sağlama toplamı yok | KISMEN DOĞRULANDI (V4: etiketler %100 hizalı, görüntü korelasyonu 0.81–0.98, Gauss σ kalıntısı 0.0995≈0.10 → şiddet 5 ile tutarlı); resmi Zenodo sağlama toplamı: DOĞRULANAMADI |
-| A18 | Düşük | `requirements.txt`, README, çalıştırma betiği yok; `Final/` ve `experiments/` boş; Python `random` ve DataLoader işçi tohumları sabitlenmemiş | DÜZELTİLDİ (Final/) |
-| A19 | Düşük | PACS modülü var ama veri yok (ölü kod); Dirichlet örnekleyici tekrar ile örnekliyor (α=0.1'de aynı görüntü akışta defalarca) | BELGELENDİ (Final'de kullanılmıyor) |
-| A20 | Düşük | BN-adapt saf test-partisi istatistikleri kullanıyor (Schneider ve ark.'nın önsel ağırlıklı karışımı değil; Tent makalesindeki "BN" taban çizgisine karşılık gelir) — adlandırma nüansı | BELGELENDİ |
-| A21 | Düşük | Faz-1 meta verisinde temiz doğruluklar sabit kodlanmış (hash dosyasından okunmuyor) | BELGELENDİ (değerler doğru çıktı, V2) |
+| A1 | High | `scripts/verify_datasets.py` imports the non-existent `ALL_CORRUPTIONS` → the script never runs | FIXED |
+| A2 | High | `src/evaluate_phase1.verify_checkpoint_integrity` expects the old single-key hash format (`meta["sha256"]`); because the hash file switched to a per-seed format, `KeyError` → `scripts/run_phase1.py` does not run | FIXED |
+| A3 | Medium | `src/train_source.py` hard-codes the seed (42) and writes the log to a file without a seed suffix; the seed 43/44 models were produced with an unversioned change that is not in the repository | FIXED (CLI + seed-suffixed log; new script in Final) |
+| A4 | High | In `scripts/benchmark_e2e.py` the TENT optimizer is built with `model.parameters()` BEFORE the BN conversion → the new BN affine parameters are not in the optimizer, **TENT is never updated**; the TENT timings in the proposal document come from this faulty configuration | FIXED (demonstration: V6) |
+| A5 | High | `src/methods/tent.py` produces the prediction with a second forward pass AFTER the update; in the official Tent, the prediction comes from the forward pass in which the loss is computed. The Phase-1 TENT numbers were produced with this deviating protocol | FIXED (`predict` parameter; official protocol in Final; effect measured by ablation) |
+| A6 | High | The per-corruption "95% CIs" are a bootstrap over n=3 seeds → on 15/15 corruptions the interval is exactly [min, max]; this is not a 95% CI | FIXED (t-CI / hierarchical bootstrap / Wilcoxon in Final) |
+| A7 | High | "Noise family CI [7.09%, 9.21%]" in the report — never computed; a concatenation of the interval endpoints of two different corruptions (and the actual lower endpoint is 6.32) | FIXED (correct t-CI, n=3: [5.79, 9.84]) |
+| A8 | Medium | "GATE B: seed 42 matched the previous Phase-1 with 0.00 difference" — the previous result file had been overwritten; no evidence of the comparison | COULD NOT BE VERIFIED → an independent reproduction was done instead (V3) |
+| A9 | Medium | The "seed" definition conflates model + stream order; model variance and stream variance cannot be separated | FIXED (separate factors + stream ablation in Final) |
+| A10 | Low | The seed 42 training time in the log is exactly 47.5 min (the others are full-precision floats) — may have been entered by hand | COULD NOT BE VERIFIED |
+| A11 | High | Bibliography: Recht et al. "Do CIFAR-10 Classifiers Generalize to CIFAR-10?" is given as ICML 2019; this work is the arXiv:1806.00451 (2018) preprint (the ICML 2019 paper is the ImageNet version) | FIXED |
+| A12 | Medium | `Vize/kaynakca_dogrulama.md` says "MATCH (Fixed)" but `scripts/verify_refs.py` still contains the wrong author/arXiv ID → the report cannot be produced from the script (edited by hand); the year check has a ±1 tolerance (the 2019↔2018 error is not caught); the venue is never verified | FIXED (new script; exact match; venue from the API) |
+| A13 | Low | The proposal document labels the bibliography "All [VERIFY]" while the verification report says "all MATCH" — inconsistent status | FIXED (new proposal) |
+| A14 | Medium | Budget model: Protocol A (60 runs) estimated at "≈8 min/seed"; measured Phase-1 135 runs = 37.17 min (≈12.4 min/seed, 45 runs) → ~2× underestimate; in Protocol B the CIFAR-10.1 runs and the 5–10 streams of the verifier cells were not budgeted; EATA 15 s assumption | DOCUMENTED (budget in Final from measured times) |
+| A15 | Medium | EATA is listed as a "main experiment method" but was not implemented; the Fisher script was never run; H1 depends on EATA | DOCUMENTED (out of scope after the pivot) |
+| A16 | Low | `data/cifar-10-python.tar.gz` is 2.2 MB and corrupt (gzip stream truncated midway); not used | DOCUMENTED (parquet is used; file not deleted) |
+| A17 | Medium | CIFAR-10-C was downloaded from an unofficial HF mirror (YashP54/cifar10-c) via HTTP Range, assuming a fixed 128-byte npy header; no checksum | PARTIALLY VERIFIED (V4: labels 100% aligned, image correlation 0.81–0.98, Gaussian σ residual 0.0995≈0.10 → consistent with severity 5); official Zenodo checksum: COULD NOT BE VERIFIED |
+| A18 | Low | No `requirements.txt`, README or run script; `Final/` and `experiments/` empty; Python `random` and DataLoader worker seeds not fixed | FIXED (Final/) |
+| A19 | Low | A PACS module exists but there is no data (dead code); the Dirichlet sampler samples with replacement (at α=0.1 the same image appears in the stream many times) | DOCUMENTED (not used in Final) |
+| A20 | Low | BN-adapt uses pure test-batch statistics (not the prior-weighted mixture of Schneider et al.; corresponds to the "BN" baseline in the Tent paper) — a naming nuance | DOCUMENTED |
+| A21 | Low | In the Phase-1 metadata the clean accuracies are hard-coded (not read from the hash file) | DOCUMENTED (the values turned out to be correct, V2) |
 
-## Doğrulanan iddialar (gerçek çalıştırma)
+## Verified claims (real runs)
 
-| İddia (kaynak) | Yeniden hesaplanan | Sonuç |
+| Claim (source) | Recomputed | Result |
 |---|---|---|
-| Checkpoint SHA256 (42/43/44) | 3/3 eşleşti | DOĞRULANDI |
-| Temiz test doğruluğu %93.86 / %93.44 / %93.88 | %93.86 / %93.44 / %93.88 | DOĞRULANDI |
-| En iyi val %94.84 (ep 46) / %93.54 (ep 50) / %93.88 (ep 47) | checkpoint içi epok 46/50/47, val yeniden hesap aynı | DOĞRULANDI |
-| ResNet-18 ≈11.2 M parametre | 11,173,962 | DOĞRULANDI |
-| Faz-1 ortalamaları (Source 54.03, BN 75.82, TENT 79.54; Δ=+3.72) JSON ile tutarlı | ham koşumlardan yeniden ortalama: tutarsızlık yok | DOĞRULANDI (JSON içi tutarlılık) |
-| Faz-1 süre 37.17 dk | JSON meta: 37.17 | DOĞRULANDI |
-| Faz-1 koşumlarının yeniden üretilebilirliği | Source/BN 12/12 birebir; TENT maks. 0.13 pp | DOĞRULANDI (TENT'te küçük sapma) |
-| Bozulma başına %95 GA | 15/15'te GA = [min, max] (n=3) | YANLIŞ (A6) |
-| Gürültü ailesi GA [7.09, 9.21] | gerçek uçlar [6.32, 9.21]; doğru t-GA [5.79, 9.84] | YANLIŞ (A7) |
-| Benchmark TENT süreleri | optimizer'da 0 BN parametresi, ağırlık değişmiyor | GEÇERSİZ ölçüm (A4) |
+| Checkpoint SHA256 (42/43/44) | 3/3 matched | VERIFIED |
+| Clean test accuracy 93.86% / 93.44% / 93.88% | 93.86% / 93.44% / 93.88% | VERIFIED |
+| Best val 94.84% (ep 46) / 93.54% (ep 50) / 93.88% (ep 47) | in-checkpoint epoch 46/50/47, val recomputation identical | VERIFIED |
+| ResNet-18 ≈11.2 M parameters | 11,173,962 | VERIFIED |
+| Phase-1 means (Source 54.03, BN 75.82, TENT 79.54; Δ=+3.72) consistent with the JSON | re-averaged from raw runs: no inconsistency | VERIFIED (internal consistency of the JSON) |
+| Phase-1 duration 37.17 min | JSON meta: 37.17 | VERIFIED |
+| Reproducibility of the Phase-1 runs | Source/BN 12/12 exact; TENT max. 0.13 pp | VERIFIED (small deviation in TENT) |
+| Per-corruption 95% CI | on 15/15, CI = [min, max] (n=3) | INCORRECT (A6) |
+| Noise family CI [7.09, 9.21] | actual endpoints [6.32, 9.21]; correct t-CI [5.79, 9.84] | INCORRECT (A7) |
+| Benchmark TENT timings | 0 BN parameters in the optimizer, weights do not change | INVALID measurement (A4) |
 
-### V3 — Faz-1 kısmi yeniden üretim (orijinal kod yolu, seed 42/43 × 3 bozulma × 3 yöntem)
+### V3 — Phase-1 partial reproduction (original code path, seed 42/43 × 3 corruptions × 3 methods)
 
-| Tohum | Bozulma | Yöntem | Raporlanan doğr. | Yeniden üretilen | |fark| (pp) |
+| Seed | Corruption | Method | Reported acc. | Reproduced | |diff| (pp) |
 |---|---|---|---|---|---|
 | 42 | gaussian_noise | Source | 23.95 | 23.95 | 0.00 |
 | 42 | gaussian_noise | BN-adapt | 67.44 | 67.44 | 0.00 |
@@ -70,20 +70,20 @@ Durum etiketleri: **DÜZELTİLDİ** · **DOĞRULANDI** (iddia doğru çıktı) �
 | 43 | jpeg_compression | BN-adapt | 70.00 | 70.00 | 0.00 |
 | 43 | jpeg_compression | TENT | 75.64 | 75.64 | 0.00 |
 
-**Sonuç:** Source ve BN-adapt koşumlarının 12/12'si birebir (0.00 pp) yeniden üretildi. TENT koşumlarında en büyük fark 0.13 pp (ortalama 0.035 pp) — GPU üzerindeki geri yayılımın bit düzeyinde deterministik olmamasıyla tutarlı. Dolayısıyla Faz-1 sayıları **pratikte yeniden üretilebilir**, ancak raporun "tüm 45 koşumda birebir 0.00 fark" iddiası TENT için **doğrulanmadı** (A8).
+**Conclusion:** 12/12 of the Source and BN-adapt runs were reproduced exactly (0.00 pp). In the TENT runs the largest difference is 0.13 pp (mean 0.035 pp) — consistent with backpropagation on the GPU not being bitwise deterministic. The Phase-1 numbers are therefore **reproducible in practice**, but the report's claim of "exactly 0.00 difference in all 45 runs" was **not verified** for TENT (A8).
 
-## Yapılan düzeltmeler (dosya bazında)
+## Fixes made (per file)
 
-* `scripts/verify_datasets.py` — import düzeltildi (A1).
-* `src/evaluate_phase1.py` — hash doğrulaması tohum bazlı formatı destekliyor (A2); TENT protokolü açıkça `after_update` (Faz-1 yeniden üretimi için) (A5).
-* `src/methods/tent.py` — `predict={"official","after_update"}` parametresi; varsayılan resmi protokol (A5).
-* `src/train_source.py` — `--seed/--epochs` CLI, tohum ekli log (A3).
-* `scripts/benchmark_e2e.py` — TENT optimizer'ı dönüşümden sonra kuruluyor (A4).
-* `scripts/run_phase1.py` — kullanımdan kaldırıldı (tek checkpoint ile sahte tohumlar + aynı dosyanın üzerine yazma) (A2/A8).
-* Yeni temiz proje `Final/`: termal koruyucu, deterministik tohumlama, ayrık model/akış faktörleri, doğru istatistik, ön kayıt, kaynakçanın API ile üretimi, README, requirements, çalıştırma betiği.
-* Eski öneri ve sunum (`Vize/proposal.html`, `Vize/sunum.html`, `Vize/kaynakca_dogrulama.md`) sınıf arkadaşıyla çakışan konu nedeniyle `Arsiv/eski_konu_vize/` altına taşındı (silinmedi); `results/OVERNIGHT_REPORT.md` başına denetim notu eklendi.
+* `scripts/verify_datasets.py` — import fixed (A1).
+* `src/evaluate_phase1.py` — hash verification supports the per-seed format (A2); TENT protocol explicitly `after_update` (for reproducing Phase-1) (A5).
+* `src/methods/tent.py` — `predict={"official","after_update"}` parameter; default is the official protocol (A5).
+* `src/train_source.py` — `--seed/--epochs` CLI, seed-suffixed log (A3).
+* `scripts/benchmark_e2e.py` — the TENT optimizer is built after the conversion (A4).
+* `scripts/run_phase1.py` — deprecated (fake seeds with a single checkpoint + overwriting the same file) (A2/A8).
+* New clean project `Final/`: thermal guard, deterministic seeding, separate model/stream factors, correct statistics, preregistration, API-based generation of the bibliography, README, requirements, run script.
+* The old proposal and presentation (`Vize/proposal.html`, `Vize/sunum.html`, `Vize/kaynakca_dogrulama.md`) were moved under `Arsiv/eski_konu_vize/` (not deleted) because the topic overlapped with a classmate's; an audit note was added at the top of `results/OVERNIGHT_REPORT.md`.
 
-## Çalıştırma sırasında karşılaşılan ve belgelenen durumlar
+## Situations encountered and documented during execution
 
-* Orijinal CPU tabanlı eğitim veri hattı, bu dizüstü bilgisayarda CPU'yu (ACPI termal bölge) sürekli 85 °C'ye taşıdı; termal koruyucu iş yükünü defalarca duraklattı. Yarıda kesilen seed-45 koşusu (epok 23) ve eski BN uygulamasıyla alınan 90 ön koşum silinmeden `Final/_aborted/` altına taşındı; nihai sonuçlarda kullanılmadı.
-* Yeni modeller (45, 46) aynı protokolle, ancak augmentasyon GPU'da (aynı dağılım, farklı RNG akışı) eğitildi.
+* The original CPU-based training data pipeline continually drove the CPU (ACPI thermal zone) to 85 °C on this laptop; the thermal guard paused the workload repeatedly. The interrupted seed-45 run (epoch 23) and 90 preliminary runs taken with the old BN implementation were moved under `Final/_aborted/` without being deleted; they were not used in the final results.
+* The new models (45, 46) were trained with the same protocol, but with augmentation on the GPU (same distribution, different RNG stream).

@@ -1,11 +1,11 @@
 """
-CIFAR-10 Veri Kümesi Modülü (HuggingFace Parquet ve Resmi Kaynak Desteği)
+CIFAR-10 Dataset Module (HuggingFace Parquet and Official Source Support)
 
-Bu modül:
-1. İndirilmiş parquet veya standart CIFAR-10 verisini yükler.
-2. 50.000 eğitim örneğinden %10 tabakalı (stratified) kaynak doğrulama (source-val: 5.000) ayırır.
-3. Test kümesini (10.000 örnek) kesinlikle yalıtır.
-4. Standart normalizasyonu uygular.
+This module:
+1. Loads the downloaded parquet or standard CIFAR-10 data.
+2. Holds out a 10% stratified source validation split (source-val: 5,000) from the 50,000 training samples.
+3. Keeps the test set (10,000 samples) strictly isolated.
+4. Applies standard normalization.
 """
 
 import os
@@ -30,12 +30,12 @@ CIFAR10_CLASSES = (
 
 class ParquetCIFAR10Dataset(Dataset):
     """
-    Parquet formatında saklanan CIFAR-10 veri kümesini okuyan Dataset sınıfı.
+    Dataset class that reads the CIFAR-10 dataset stored in Parquet format.
     """
 
     def __init__(self, parquet_path: str, transform: Optional[Callable] = None):
         if not os.path.exists(parquet_path):
-            raise FileNotFoundError(f"Parquet dosyası bulunamadı: {parquet_path}")
+            raise FileNotFoundError(f"Parquet file not found: {parquet_path}")
         
         self.df = pd.read_parquet(parquet_path)
         self.transform = transform
@@ -79,8 +79,8 @@ def get_cifar10_datasets(
     seed: int = 42,
 ) -> Tuple[Dataset, Dataset, Dataset]:
     """
-    CIFAR-10 train, source-val ve test kümelerini döndürür.
-    Öncelikle parquet dosyalarını arar, yoksa torchvision CIFAR10 arayüzüne döner.
+    Returns the CIFAR-10 train, source-val and test sets.
+    Looks for parquet files first; otherwise falls back to the torchvision CIFAR10 interface.
     """
     train_transform, test_transform = get_cifar10_transforms()
 
@@ -88,7 +88,7 @@ def get_cifar10_datasets(
     test_parquet = os.path.join(data_dir, "cifar10_test.parquet")
 
     if os.path.exists(train_parquet) and os.path.exists(test_parquet):
-        # Parquet üzerinden yükle
+        # Load from Parquet
         raw_train_dataset = ParquetCIFAR10Dataset(train_parquet, transform=train_transform)
         raw_val_dataset = ParquetCIFAR10Dataset(train_parquet, transform=test_transform)
         test_dataset = ParquetCIFAR10Dataset(test_parquet, transform=test_transform)
@@ -107,7 +107,7 @@ def get_cifar10_datasets(
     train_dataset = Subset(raw_train_dataset, train_idx)
     val_dataset = Subset(raw_val_dataset, val_idx)
 
-    # Hedef özniteliklerini Subset üzerine ekle (DirichletSampler için)
+    # Attach target attributes to the Subset (for DirichletSampler)
     train_dataset.targets = [int(targets[i]) for i in train_idx]
     val_dataset.targets = [int(targets[i]) for i in val_idx]
 

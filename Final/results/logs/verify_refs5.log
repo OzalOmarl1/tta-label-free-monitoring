@@ -1,26 +1,26 @@
-(önceki) MATCH wang2021tent
-(önceki) MATCH schneider2020
-(önceki) MATCH nado2020
-(önceki) MATCH hendrycks2019
-(önceki) MATCH recht2018
-(önceki) MATCH guo2017
-(önceki) MATCH hendrycks2017
-(önceki) MATCH guillory2021
-(önceki) MATCH garg2022
-(önceki) MATCH jiang2022
-(önceki) MATCH baek2022
-(önceki) MATCH deng2021
-(önceki) MATCH ovadia2019
-(önceki) MATCH lee2024aetta
-(önceki) MATCH niu2022eata
-(önceki) MATCH niu2023sar
-(önceki) MATCH wang2022cotta
-(önceki) MATCH gong2022note
-(önceki) MATCH zhao2023pitfalls
-(önceki) MATCH he2016resnet
-(önceki) MATCH ioffe2015bn
-(önceki) MATCH demsar2006
-(önceki) MATCH holm1979
+(previous) MATCH wang2021tent
+(previous) MATCH schneider2020
+(previous) MATCH nado2020
+(previous) MATCH hendrycks2019
+(previous) MATCH recht2018
+(previous) MATCH guo2017
+(previous) MATCH hendrycks2017
+(previous) MATCH guillory2021
+(previous) MATCH garg2022
+(previous) MATCH jiang2022
+(previous) MATCH baek2022
+(previous) MATCH deng2021
+(previous) MATCH ovadia2019
+(previous) MATCH lee2024aetta
+(previous) MATCH niu2022eata
+(previous) MATCH niu2023sar
+(previous) MATCH wang2022cotta
+(previous) MATCH gong2022note
+(previous) MATCH zhao2023pitfalls
+(previous) MATCH he2016resnet
+(previous) MATCH ioffe2015bn
+(previous) MATCH demsar2006
+(previous) MATCH holm1979
 MATCH          sun2020ttt         OpenAlex 2019 arXiv (Cornell University) arXiv=None
 MATCH          liang2020shot      OpenAlex 2020 arXiv (Cornell University) arXiv=None
 MATCH          iwasawa2021t3a     OpenAlex 2021 neural information processing systems arXiv=None
@@ -67,4 +67,4 @@ MATCH          bouthillier2021    OpenAlex 2021 arXiv (Cornell University) arXiv
 MATCH          pineau2021         OpenAlex 2020 arXiv (Cornell University) arXiv=None
 MATCH          kerby2014          OpenAlex 2014 Comprehensive Psychology arXiv=None
 MATCH          saravanan2020      OpenAlex 2019 bioRxiv (Cold Spring Harbor Laboratory) arXiv=None
-Doğrulanamayan/uyuşmayan: []
+Unverified/mismatched: []

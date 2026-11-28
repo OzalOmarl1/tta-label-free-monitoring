@@ -1,14 +1,14 @@
 """
-TTA yöntemleri: Source, BN-adapt, TENT.
+TTA methods: Source, BN-adapt, TENT.
 
-Orijinal kod tabanındaki BlendedBatchNorm2d (N>1: anlık parti istatistikleri; N=1: kaynak
-istatistiklerine harmanlama) aynen korunmuştur.
+The original codebase's BlendedBatchNorm2d (N>1: current batch statistics; N=1: blending
+with the source statistics) is kept unchanged.
 
-DÜZELTME (AUDIT A5): Orijinal TentAdapter, güncelleme adımından SONRA aynı parti üzerinde
-ikinci bir ileri geçiş yapıp tahmini ondan döndürüyordu. Resmi Tent uygulamasında
-(Wang ve ark., 2021) tahmin, kaybın hesaplandığı ileri geçişin çıktısıdır (güncelleme
-yalnızca SONRAKİ partileri etkiler). Burada `predict="official"` varsayılandır; orijinal
-davranış `predict="after_update"` ile ablasyon olarak ölçülür.
+FIX (AUDIT A5): the original TentAdapter ran a second forward pass on the same batch AFTER
+the update step and returned the prediction from it. In the official Tent implementation
+(Wang et al., 2021) the prediction is the output of the forward pass on which the loss is
+computed (the update affects only LATER batches). Here `predict="official"` is the default;
+the original behaviour is measured as an ablation with `predict="after_update"`.
 """
 
 from __future__ import annotations
@@ -40,9 +40,9 @@ class BlendedBatchNorm2d(nn.Module):
             var = self.running_var.view(1, c, 1, 1)
             x = (x - mu) / torch.sqrt(var + self.eps)
             return x * self.weight.view(1, c, 1, 1) + self.bias.view(1, c, 1, 1)
-        # N>1: anlık parti ortalaması ve yanlı (biased) varyans ile normalizasyon. Orijinal elle yazılmış
-        # hesapla matematiksel olarak özdeştir; hız için birleşik cuDNN çekirdeği kullanılır
-        # (eşdeğerlik tests/test_core.py::test_fused_bn_equals_manual ile sınanır).
+        # N>1: normalization with the current batch mean and the biased variance. Mathematically identical
+        # to the original hand-written computation; the fused cuDNN kernel is used for speed
+        # (equivalence is tested by tests/test_core.py::test_fused_bn_equals_manual).
         return F.batch_norm(x, None, None, self.weight, self.bias, training=True, momentum=0.0, eps=self.eps)
 
 

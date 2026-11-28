@@ -21,7 +21,7 @@ H2 {
   "p": 0.820892333984375,
   "rank_biserial": 0.07352941176470588,
   "p_holm": 1.0,
-  "decision": "desteklenmedi (kanıt yetersiz)"
+  "decision": "not supported (insufficient evidence)"
  },
  "AC-TS": {
   "n": 16,
@@ -31,7 +31,7 @@ H2 {
   "p": 3.0517578125e-05,
   "rank_biserial": 1.0,
   "p_holm": 0.000152587890625,
-  "decision": "desteklendi"
+  "decision": "supported"
  },
  "DoC": {
   "n": 16,
@@ -41,7 +41,7 @@ H2 {
   "p": 0.820892333984375,
   "rank_biserial": 0.07352941176470588,
   "p_holm": 1.0,
-  "decision": "desteklenmedi (kanıt yetersiz)"
+  "decision": "not supported (insufficient evidence)"
  },
  "ATC-MC": {
   "n": 16,
@@ -51,7 +51,7 @@ H2 {
   "p": 3.0517578125e-05,
   "rank_biserial": 1.0,
   "p_holm": 0.000152587890625,
-  "decision": "desteklendi"
+  "decision": "supported"
  },
  "ATC-NE": {
   "n": 16,
@@ -61,7 +61,7 @@ H2 {
   "p": 3.0517578125e-05,
   "rank_biserial": 1.0,
   "p_holm": 0.000152587890625,
-  "decision": "desteklendi"
+  "decision": "supported"
  }
 }
 H3 {
@@ -74,7 +74,7 @@ H3 {
   "p": 0.21142578125,
   "rank_biserial": -0.36764705882352944,
   "p_holm": 0.21142578125,
-  "decision": "desteklenmedi (kanıt yetersiz)"
+  "decision": "not supported (insufficient evidence)"
  },
  "TENT": {
   "best_conf_estimator": "ATC-NE (matched)",
@@ -85,7 +85,7 @@ H3 {
   "p": 0.000152587890625,
   "rank_biserial": -0.9558823529411765,
   "p_holm": 0.00030517578125,
-  "decision": "desteklendi"
+  "decision": "supported"
  }
 }
 H4 {
@@ -97,7 +97,7 @@ H4 {
   "p": 3.0517578125e-05,
   "rank_biserial": -1.0,
   "p_holm": 0.0001220703125,
-  "decision": "desteklendi"
+  "decision": "supported"
  },
  "confMAE_BN-adapt_sorted64_vs_iid64": {
   "n": 16,
@@ -107,7 +107,7 @@ H4 {
   "p": 3.0517578125e-05,
   "rank_biserial": 1.0,
   "p_holm": 0.0001220703125,
-  "decision": "desteklendi"
+  "decision": "supported"
  },
  "acc_TENT_vs_Source_sorted64": {
   "n": 16,
@@ -117,7 +117,7 @@ H4 {
   "p": 3.0517578125e-05,
   "rank_biserial": -1.0,
   "p_holm": 0.0001220703125,
-  "decision": "desteklendi"
+  "decision": "supported"
  },
  "confMAE_TENT_sorted64_vs_iid64": {
   "n": 16,
@@ -127,8 +127,8 @@ H4 {
   "p": 3.0517578125e-05,
   "rank_biserial": 1.0,
   "p_holm": 0.0001220703125,
-  "decision": "desteklendi"
+  "decision": "supported"
  }
 }
-H1 {'n': 16, 'median_diff': 0.3268827351422381, 'mean_diff': 0.14253656490888916, 'W': 63.0, 'p': 0.820892333984375, 'rank_biserial': 0.07352941176470588, 'decision': 'desteklenmedi (kanıt yetersiz)'}
-H5 {'n': 32, 'median_diff': 0.0, 'mean_diff': -11.7941875, 'W': 0.0, 'p': 0.0009815397525216685, 'rank_biserial': -1.0, 'best_fixed_policy': 'Source', 'decision': 'desteklendi'}
+H1 {'n': 16, 'median_diff': 0.3268827351422381, 'mean_diff': 0.14253656490888916, 'W': 63.0, 'p': 0.820892333984375, 'rank_biserial': 0.07352941176470588, 'decision': 'not supported (insufficient evidence)'}
+H5 {'n': 32, 'median_diff': 0.0, 'mean_diff': -11.7941875, 'W': 0.0, 'p': 0.0009815397525216685, 'rank_biserial': -1.0, 'best_fixed_policy': 'Source', 'decision': 'supported'}

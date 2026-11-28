@@ -1,4 +1,4 @@
-"""İstatistik yardımcıları: ortalama ± std, t-tabanlı GA, Wilcoxon + Holm, hiyerarşik bootstrap."""
+"""Statistics helpers: mean ± std, t-based CI, Wilcoxon + Holm, hierarchical bootstrap."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def t_ci(x: Sequence[float], level: float = 0.95) -> List[float]:
 
 
 def wilcoxon_paired(x: Sequence[float], y: Sequence[float]) -> Dict[str, float]:
-    """İki yönlü Wilcoxon işaretli sıra testi (x - y) + eşleştirilmiş sıra-biserial etki büyüklüğü."""
+    """Two-sided Wilcoxon signed-rank test (x - y) + matched-pairs rank-biserial effect size."""
     x = np.asarray(x, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
     d = x - y
@@ -41,7 +41,7 @@ def wilcoxon_paired(x: Sequence[float], y: Sequence[float]) -> Dict[str, float]:
 
 
 def holm(pvals: Dict[str, float]) -> Dict[str, float]:
-    """Holm-Bonferroni düzeltilmiş p-değerleri (aile bazlı hata kontrolü)."""
+    """Holm-Bonferroni adjusted p-values (family-wise error control)."""
     keys = sorted(pvals, key=lambda k: pvals[k])
     m = len(keys)
     adj, running = {}, 0.0
@@ -52,7 +52,7 @@ def holm(pvals: Dict[str, float]) -> Dict[str, float]:
 
 
 def hier_bootstrap_ci(mat: np.ndarray, n_boot: int = 10000, level: float = 0.95, seed: int = 0) -> List[float]:
-    """mat: (alan, tohum). İki aşamalı bootstrap: önce alanlar, sonra her alanda tohumlar."""
+    """mat: (domain, seed). Two-stage bootstrap: first domains, then seeds within each domain."""
     rng = np.random.default_rng(seed)
     D, S = mat.shape
     di = rng.integers(0, D, size=(n_boot, D))

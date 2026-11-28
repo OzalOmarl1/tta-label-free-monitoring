@@ -1,4 +1,4 @@
-alan,aile,Source,BN-adapt,TENT
+domain,family,Source,BN-adapt,TENT
 clean,clean,93.75 ± 0.19,91.63 ± 0.68,92.29 ± 0.28
 gaussian_noise,noise,26.96 ± 2.07,66.55 ± 1.65,73.28 ± 1.23
 shot_noise,noise,33.67 ± 2.40,68.56 ± 1.92,75.87 ± 0.99

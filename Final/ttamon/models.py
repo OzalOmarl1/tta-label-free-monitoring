@@ -1,4 +1,4 @@
-"""CIFAR uyarlamalı ResNet-18 (3x3 conv1, maxpool yok) — orijinal kod tabanından aynen korunmuştur."""
+"""CIFAR-adapted ResNet-18 (3x3 conv1, no maxpool), kept unchanged from the original codebase."""
 import torch
 import torch.nn as nn
 import torchvision.models as models
@@ -16,10 +16,10 @@ _STATE_CACHE = {}
 
 
 def load_source_model(path: str, device: str = "cuda") -> nn.Module:
-    """Checkpoint'i yükler; durum sözlüğü bellekte önbelleklenir (her koşumda diskten okuma yok)."""
+    """Loads a checkpoint; the state dict is cached in memory (no disk read on every run)."""
     if path not in _STATE_CACHE:
         ckpt = torch.load(path, map_location="cpu", weights_only=False)
         _STATE_CACHE[path] = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
     model = get_cifar_resnet18(10)
-    model.load_state_dict(_STATE_CACHE[path])   # load_state_dict kopyalar; önbellek değişmez
+    model.load_state_dict(_STATE_CACHE[path])   # load_state_dict copies; the cache is not modified
     return model.to(device).eval()

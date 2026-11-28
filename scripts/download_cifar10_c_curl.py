@@ -1,5 +1,5 @@
 """
-CIFAR-10-C Şiddet 5 Dilimlerini Curl ile Eşzamanlı İndirip .npy Olarak Kaydetme Betiği
+Script that Downloads the CIFAR-10-C Severity 5 Slices Concurrently with curl and Saves Them as .npy
 """
 
 import os
@@ -28,14 +28,14 @@ def download_corruption_slice(corruption: str, save_dir: str = "data/cifar10_c")
         try:
             arr = np.load(out_npy)
             if arr.shape == (10000, 32, 32, 3) and arr.dtype == np.uint8:
-                print(f"[{corruption}] Zaten mevcut ve doğrulanmış.")
+                print(f"[{corruption}] Already present and verified.")
                 return out_npy
         except Exception:
             pass
 
     temp_raw = os.path.join(save_dir, f"{corruption}.raw")
     url = f"{HF_BASE_URL}/{corruption}.npy"
-    print(f"[{corruption}] İndiriliyor (30.72 MB)...")
+    print(f"[{corruption}] Downloading (30.72 MB)...")
 
     cmd = [
         "curl.exe", "-L", "-s",
@@ -46,11 +46,11 @@ def download_corruption_slice(corruption: str, save_dir: str = "data/cifar10_c")
     t0 = time.time()
     res = subprocess.run(cmd)
     if res.returncode != 0:
-        raise RuntimeError(f"curl hatası: {res.returncode}")
+        raise RuntimeError(f"curl error: {res.returncode}")
 
     actual_size = os.path.getsize(temp_raw)
     if actual_size != EXPECTED_BYTES:
-        raise ValueError(f"Boyut uyuşmazlığı: {actual_size} != {EXPECTED_BYTES}")
+        raise ValueError(f"Size mismatch: {actual_size} != {EXPECTED_BYTES}")
 
     with open(temp_raw, "rb") as f:
         raw_data = f.read()
@@ -58,13 +58,13 @@ def download_corruption_slice(corruption: str, save_dir: str = "data/cifar10_c")
     np.save(out_npy, arr)
     if os.path.exists(temp_raw):
         os.remove(temp_raw)
-    print(f"[{corruption}] Başarıyla kaydedildi: {time.time()-t0:.1f} sn -> {out_npy}")
+    print(f"[{corruption}] Saved successfully: {time.time()-t0:.1f} s -> {out_npy}")
     return out_npy
 
 
 if __name__ == "__main__":
     t_start = time.time()
-    print("CIFAR-10-C (Şiddet 5) Bozulmaları Eşzamanlı İndiriliyor (3 işçi)...")
+    print("Downloading CIFAR-10-C (Severity 5) corruptions concurrently (3 workers)...")
     with ThreadPoolExecutor(max_workers=3) as executor:
         futures = {executor.submit(download_corruption_slice, c): c for c in CORRUPTIONS}
         for f in as_completed(futures):
@@ -72,7 +72,7 @@ if __name__ == "__main__":
             try:
                 f.result()
             except Exception as e:
-                print(f"[{c}] İndirme hatası: {e}")
+                print(f"[{c}] Download error: {e}")
                 raise
 
-    print(f"\nTüm bozulmalar tamamlandı. Toplam süre: {(time.time()-t_start)/60:.2f} dakika.")
+    print(f"\nAll corruptions done. Total time: {(time.time()-t_start)/60:.2f} minutes.")

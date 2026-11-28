@@ -1,14 +1,14 @@
 """
-Kaynakça Doğrulama Betiği (Bibliographic Verification Script) v3
+Bibliographic Verification Script v3
 
-Vize/proposal.html içerisindeki 10 adet kaynakça maddesini programatik olarak
-arXiv API ve Crossref API üzerinden sorgular.
+Programmatically queries the 10 bibliography entries in Vize/proposal.html
+against the arXiv API and the Crossref API.
 
-Kural:
-- Bellekten hiçbir 'MATCH' üretilmez.
-- Yalnızca API'den dönen gerçek verilerle (başlık, yazarlar, yıl) kıyaslanır.
-- Yazar uyumsuzluğu varsa doğrudan 'MISMATCH' olarak etiketlenir.
-- proposal.html dosyasına ASLA dokunulmaz, yalnızca raporlama yapılır.
+Rules:
+- No 'MATCH' is ever produced from memory.
+- Comparisons use only the actual data returned by the APIs (title, authors, year).
+- Any author mismatch is labeled 'MISMATCH' directly.
+- proposal.html is NEVER touched; the script only reports.
 """
 
 import os
@@ -84,7 +84,7 @@ REFERENCES = [
         "claimed_title": "Towards Stable Test-Time Adaptation in Dynamic Wild World",
         "claimed_authors": ["Niu, S.", "Wu, J.", "Zhang, Y.", "Wen, Z.", "Chen, Y.", "Zhao, P.", "Tan, M."],
         "claimed_year": 2023,
-        "claimed_venue": "International Conference on Learning Representations (ICLR 2023) [SAR - İlgili Çalışmalar]",
+        "claimed_venue": "International Conference on Learning Representations (ICLR 2023) [SAR - Related Work]",
     },
     {
         "id": "ref-9",
@@ -92,7 +92,7 @@ REFERENCES = [
         "claimed_title": "On the Pitfalls of Test-Time Adaptation",
         "claimed_authors": ["Zhao, B.", "Chen, C.", "Zhang, S."],
         "claimed_year": 2023,
-        "claimed_venue": "arXiv preprint arXiv:2303.17576 [İlgili Çalışmalar]",
+        "claimed_venue": "arXiv preprint arXiv:2303.17576 [Related Work]",
     },
     {
         "id": "ref-10",
@@ -100,18 +100,18 @@ REFERENCES = [
         "claimed_title": "On Calibration of Modern Neural Networks",
         "claimed_authors": ["Guo, C.", "Pleiss, G.", "Sun, Y.", "Weinberger, K. Q."],
         "claimed_year": 2017,
-        "claimed_venue": "International Conference on Machine Learning (ICML 2017) [ECE Metriği]",
+        "claimed_venue": "International Conference on Machine Learning (ICML 2017) [ECE Metric]",
     },
 ]
 
 
 def clean_str(s: str) -> str:
-    """Küçük harf ve alfanümerik temizlik."""
+    """Lower-cases and keeps only alphanumerics and spaces."""
     return "".join(c.lower() for c in s if c.isalnum() or c.isspace()).strip()
 
 
 def query_arxiv(title: str) -> Optional[Dict[str, Any]]:
-    """arXiv API ile başlık sorgusu."""
+    """Title query via the arXiv API."""
     base_url = "http://export.arxiv.org/api/query"
     clean_t = title.replace('"', '').replace(':', ' ').strip()
     encoded = urllib.parse.quote(f'ti:"{clean_t}"')
@@ -164,7 +164,7 @@ def query_arxiv(title: str) -> Optional[Dict[str, Any]]:
 
 
 def query_crossref(title: str) -> Optional[Dict[str, Any]]:
-    """Crossref API ile başlık sorgusu."""
+    """Title query via the Crossref API."""
     base_url = "https://api.crossref.org/works"
     params = {
         "query.bibliographic": title,
@@ -221,9 +221,9 @@ def query_crossref(title: str) -> Optional[Dict[str, Any]]:
 
 
 def verify_reference(ref: Dict[str, Any]) -> Dict[str, Any]:
-    """Bir referansı sorgular ve MATCH / MISMATCH / NOT FOUND / UNCHECKED belirler."""
+    """Queries one reference and decides MATCH / MISMATCH / NOT FOUND / UNCHECKED."""
     title = ref["claimed_title"]
-    print(f"Doğrulanıyor: {ref['key']} -> '{title[:45]}...'")
+    print(f"Verifying: {ref['key']} -> '{title[:45]}...'")
 
     arxiv_res = query_arxiv(title)
     time.sleep(1)
@@ -247,7 +247,7 @@ def verify_reference(ref: Dict[str, Any]) -> Dict[str, Any]:
         if errors:
             return {
                 "status": "UNCHECKED",
-                "details": "Ağ veya API hatası: " + " | ".join(errors),
+                "details": "Network or API error: " + " | ".join(errors),
                 "url": (arxiv_res or crossref_res or {}).get("url", "N/A"),
                 "returned_title": "N/A",
                 "returned_authors": "N/A",
@@ -257,7 +257,7 @@ def verify_reference(ref: Dict[str, Any]) -> Dict[str, Any]:
         else:
             return {
                 "status": "NOT FOUND",
-                "details": "Bibliyografik kayıt bulunamadı.",
+                "details": "No bibliographic record found.",
                 "url": (arxiv_res or crossref_res or {}).get("url", "N/A"),
                 "returned_title": "N/A",
                 "returned_authors": "N/A",
@@ -278,39 +278,39 @@ def verify_reference(ref: Dict[str, Any]) -> Dict[str, Any]:
     ret_year = best["year"]
     ret_url = best.get("url")
 
-    # Başlık benzerliği
+    # Title similarity
     title_ratio = difflib.SequenceMatcher(None, clean_str(title), clean_str(ret_title)).ratio()
     
-    # Yıl kontrolü (+-1 tolerans)
+    # Year check (+-1 tolerance)
     claimed_year = ref["claimed_year"]
     year_match = (ret_year == claimed_year) or (ret_year in [claimed_year - 1, claimed_year + 1])
 
-    # Yazar kontrolü: İddia edilen ilk yazar soyadı dönen yazarlarda var mı?
-    # Ayrıca iddia edilen ilk yazar, dönen ilk yazarla örtüşüyor mu?
+    # Author check: does the claimed first author's surname appear among the returned authors?
+    # Also, does the claimed first author match the returned first author?
     claimed_first_surname = ref["claimed_authors"][0].split(",")[0].lower().strip()
     
     ret_authors_str = " ".join(ret_authors).lower()
     first_author_found = claimed_first_surname in ret_authors_str
     
-    # Dönen ilk yazar kim?
+    # Who is the returned first author?
     ret_first_author = ret_authors[0].lower() if ret_authors else ""
     first_author_is_first = claimed_first_surname in ret_first_author
 
-    # Durum kararı:
-    # Başlık eşleşiyor (%85+) ve ilk yazar doğru ise MATCH.
-    # Başlık eşleşse bile yazarlar tamamen farklıysa MISMATCH (ör. Zhao et al. iddia edilip Hao Zhao, Yuejiang Liu dönmesi ve diğer yazarların tutmaması).
-    # Kaynak 9 özelinde: İddia: Zhao, B., Chen, C., Zhang, S. -> Dönen: Hao Zhao, Yuejiang Liu, Alexandre Alahi, Tao Lin.
-    # Burada soyadı Zhao tutsa bile B. Zhao değil Hao Zhao ve ortak yazarlar tamamen uyumsuz!
+    # Status decision:
+    # MATCH if the title matches (85%+) and the first author is correct.
+    # MISMATCH if the authors are entirely different even when the title matches (e.g. Zhao et al. claimed, but Hao Zhao, Yuejiang Liu returned and the other authors do not match).
+    # For reference 9 specifically: claimed: Zhao, B., Chen, C., Zhang, S. -> returned: Hao Zhao, Yuejiang Liu, Alexandre Alahi, Tao Lin.
+    # Even though the surname Zhao matches, it is Hao Zhao rather than B. Zhao, and the co-authors do not match at all!
     
     mismatch_reason = []
     if title_ratio < 0.85:
-        mismatch_reason.append(f"Başlık benzerliği düşük (%{title_ratio*100:.1f})")
+        mismatch_reason.append(f"Low title similarity (%{title_ratio*100:.1f})")
     if not first_author_found:
-        mismatch_reason.append(f"İlk yazar '{claimed_first_surname}' API yazarlarında bulunamadı")
+        mismatch_reason.append(f"First author '{claimed_first_surname}' not found among the API authors")
     if not year_match:
-        mismatch_reason.append(f"Yıl uyuşmazlığı ({claimed_year} vs {ret_year})")
+        mismatch_reason.append(f"Year mismatch ({claimed_year} vs {ret_year})")
 
-    # Tüm yazarların örtüşme denetimi (en az 2 yazar soyadı eşleşmeli veya tek yazarlı ise tek)
+    # Overlap audit across all authors (at least 2 surnames must match, or the single one for single-author papers)
     matched_authors_count = 0
     for a in ref["claimed_authors"]:
         sname = a.split(",")[0].lower().strip()
@@ -318,7 +318,7 @@ def verify_reference(ref: Dict[str, Any]) -> Dict[str, Any]:
             matched_authors_count += 1
 
     if len(ref["claimed_authors"]) > 1 and matched_authors_count < 2:
-        mismatch_reason.append(f"Yazar kadrosu uyumsuz (Yalnızca {matched_authors_count} yazar eşleşti)")
+        mismatch_reason.append(f"Author list mismatch (only {matched_authors_count} authors matched)")
 
     if not mismatch_reason:
         status = "MATCH"
@@ -339,17 +339,17 @@ def verify_reference(ref: Dict[str, Any]) -> Dict[str, Any]:
 
 def main():
     report_lines = [
-        "# Vize/proposal.html Kaynakça Programatik Doğrulama Raporu",
+        "# Vize/proposal.html Programmatic Bibliography Verification Report",
         "",
-        "Bu rapor, `Vize/proposal.html` içerisindeki 10 adet kaynakça maddesinin gerçek bibliyografik API'ler (arXiv API ve Crossref API) üzerinden başlık sorgulamasıyla programatik olarak doğrulanması sonucunda üretilmiştir.",
+        "This report was produced by programmatically verifying the 10 bibliography entries in `Vize/proposal.html` through title queries against real bibliographic APIs (the arXiv API and the Crossref API).",
         "",
         "> [!IMPORTANT]",
-        "> **Doğrulama İlkeleri:**",
-        "> 1. Bellekten kesinlikle hiçbir 'MATCH' üretilmemiştir. Yalnızca API tarafından doğrudan döndürülen alanlar kıyaslanmıştır.",
-        "> 2. Ağ veya API çağrısı başarısız olduğunda 'UNCHECKED' etiketi atanır.",
-        "> 3. `proposal.html` içeriğine hiçbir müdahalede bulunulmamıştır (Salt Raporlama).",
+        "> **Verification principles:**",
+        "> 1. No 'MATCH' was ever produced from memory. Only fields returned directly by the API were compared.",
+        "> 2. When a network or API call fails, the 'UNCHECKED' label is assigned.",
+        "> 3. The contents of `proposal.html` were not modified in any way (report only).",
         "",
-        "| No | Anahtar / Yazar | İddia Edilen Başlık | API Kaynağı | Durum | Başlık Benzerliği | Tespit / Not |",
+        "| No | Key / Author | Claimed Title | API Source | Status | Title Similarity | Finding / Note |",
         "|---|---|---|---|:---:|:---:|---|",
     ]
 
@@ -366,30 +366,30 @@ def main():
         )
 
         detail_md = f"""
-### Kaynak {idx}: {ref['key']}
+### Reference {idx}: {ref['key']}
 
-- **Doğrulama Durumu:** `{status}`
-- **Sorgulanan Servis:** {source}
-- **Kullanılan Sorgu URL'si:** [{res.get('url')}]({res.get('url')})
-- **Başlık Eşleşme Oranı:** {ratio_str}
-- **Uyuşmazlık Notu:** {note}
+- **Verification status:** `{status}`
+- **Service queried:** {source}
+- **Query URL used:** [{res.get('url')}]({res.get('url')})
+- **Title match ratio:** {ratio_str}
+- **Mismatch note:** {note}
 
-| Bibliyografik Alan | İddia Edilen (proposal.html) | API Tarafından Döndürülen |
+| Bibliographic Field | Claimed (proposal.html) | Returned by the API |
 |---|---|---|
-| **Başlık** | {ref['claimed_title']} | {res.get('returned_title')} |
-| **Yazarlar** | {', '.join(ref['claimed_authors'])} | {res.get('returned_authors')} |
-| **Yıl** | {ref['claimed_year']} | {res.get('returned_year')} |
-| **Yayın Yeri / Not** | {ref['claimed_venue']} | - |
+| **Title** | {ref['claimed_title']} | {res.get('returned_title')} |
+| **Authors** | {', '.join(ref['claimed_authors'])} | {res.get('returned_authors')} |
+| **Year** | {ref['claimed_year']} | {res.get('returned_year')} |
+| **Venue / Note** | {ref['claimed_venue']} | - |
 """
         detailed_sections.append(detail_md)
 
-    full_content = "\n".join(report_lines) + "\n\n---\n\n## Detaylı Karşılaştırmalar\n" + "\n".join(detailed_sections)
+    full_content = "\n".join(report_lines) + "\n\n---\n\n## Detailed Comparisons\n" + "\n".join(detailed_sections)
 
     out_path = os.path.join("Vize", "kaynakca_dogrulama.md")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(full_content)
 
-    print(f"\nRapor başarıyla güncellendi -> {out_path}")
+    print(f"\nReport updated successfully -> {out_path}")
 
 
 if __name__ == "__main__":

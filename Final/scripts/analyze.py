@@ -1,11 +1,11 @@
 """
-Tüm analizler: metrikler, etiketsiz tahminler, hipotez testleri, ablasyonlar, hata analizi.
+All analyses: metrics, label-free estimates, hypothesis tests, ablations, error analysis.
 
-Girdi : Final/results/raw/**.npz  (collect_predictions.py)
-Çıktı : Final/results/all_runs.csv            (her koşum için tüm metrik + tahminler)
-        Final/results/summary.json            (makale/sunum üreticilerinin okuduğu tüm sayılar)
-        Final/results/tables/*.md|csv         (tablolar)
-Rakamların TAMAMI bu betik tarafından ham logitlerden hesaplanır; elle girilen sayı yoktur.
+Input : Final/results/raw/**.npz  (collect_predictions.py)
+Output: Final/results/all_runs.csv            (all metrics + estimates for every run)
+        Final/results/summary.json            (all reported numbers)
+        Final/results/tables/*.md|csv         (tables)
+EVERY number is computed by this script from raw logits; no number is entered by hand.
 """
 
 import glob
@@ -37,7 +37,7 @@ def load_npz(p):
 
 
 # ---------------------------------------------------------------------------
-# 1) Referanslar (doğrulama kümesi)
+# 1) References (validation set)
 # ---------------------------------------------------------------------------
 def build_refs():
     refs, val_acc = {}, {}
@@ -61,7 +61,7 @@ def ref_for(refs, kind, cond, variant, seed):
 
 
 # ---------------------------------------------------------------------------
-# 2) Tüm koşumlar
+# 2) All runs
 # ---------------------------------------------------------------------------
 def collect_rows(refs):
     groups = defaultdict(dict)
@@ -79,7 +79,7 @@ def collect_rows(refs):
         data = {}
         for s, p in seedmap.items():
             logits, idx, _ = load_npz(p)
-            order = np.argsort(idx)              # örnek kimliğine göre hizala
+            order = np.argsort(idx)              # align by sample id
             data[s] = (logits[order], ydom[idx][order], idx)
         preds = {s: d[0].argmax(1) for s, d in data.items()}
         for s, (logits, y, idx) in data.items():
@@ -111,7 +111,7 @@ def collect_rows(refs):
 
 
 # ---------------------------------------------------------------------------
-# yardımcılar
+# helpers
 # ---------------------------------------------------------------------------
 def main_view(df, cond, variant, st=C.MAIN_STREAM_SEED):
     return df[(df.cond == cond) & (df.variant == variant) & (df.stream_seed == st)]
@@ -148,7 +148,7 @@ def write_table(name, df_table, note=""):
 
 
 # ---------------------------------------------------------------------------
-# Analizler
+# Analyses
 # ---------------------------------------------------------------------------
 def source_models(val_acc):
     audit = json.load(open(os.path.join(LOGS_DIR, "audit_verification.json"), encoding="utf-8"))
@@ -163,8 +163,8 @@ def source_models(val_acc):
         rows.append({"seed": s, "best_epoch": a.get("best_epoch_in_ckpt"),
                      "val_acc": a.get("val_acc_recomputed"), "clean_test_acc": a.get("clean_test_acc_recomputed"),
                      "train_minutes": None if t_min is None else round(t_min, 1),
-                     "origin": ("orijinal depo (dondurulmuş)" + (" — süre DOĞRULANAMADI" if s == 42 else ""))
-                     if s in (42, 43, 44) else "bu çalışmada eğitildi (GPU paylaşımlı; süre karşılaştırılamaz)"})
+                     "origin": ("original repository (frozen)" + (" — duration COULD NOT BE VERIFIED" if s == 42 else ""))
+                     if s in (42, 43, 44) else "trained in this study (shared GPU; duration not comparable)"})
     t = pd.DataFrame(rows)
     write_table("T1_source_models", t)
     SUMMARY["source_models"] = rows
@@ -182,28 +182,28 @@ def rq1(df):
             e["clean_acc"] = mean_std(per_seed_domainmean(df, cond, m, "acc", ["clean"]))
             e["acc_hier_ci"] = hier_bootstrap_ci(domain_seed_matrix(df, cond, m, "acc"))
             out[cond][m] = e
-            tab.append({"koşul": cond, "yöntem": m, "kaymalı doğruluk (%)": fmt(e["acc"]),
-                        "temiz doğruluk (%)": fmt(e["clean_acc"]), "ECE (%)": fmt(e["ece"]),
-                        "NLL": fmt(e["nll"], 3), "Brier": fmt(e["brier"], 3), "aşırı güven (pp)": fmt(e["overconf"])})
+            tab.append({"condition": cond, "method": m, "shifted accuracy (%)": fmt(e["acc"]),
+                        "clean accuracy (%)": fmt(e["clean_acc"]), "ECE (%)": fmt(e["ece"]),
+                        "NLL": fmt(e["nll"], 3), "Brier": fmt(e["brier"], 3), "overconfidence (pp)": fmt(e["overconf"])})
     write_table("T2_accuracy_calibration", pd.DataFrame(tab),
-                "Kaymalı alanlar = 15 CIFAR-10-C (şiddet 5) + CIFAR-10.1. Değerler: 5 model tohumu üzerinden ortalama ± std "
-                "(her tohumda 16 alanın ortalaması).")
-    # alan bazlı tablo (iid64)
+                "Shifted domains = 15 CIFAR-10-C (severity 5) + CIFAR-10.1. Values: mean ± std over 5 model seeds "
+                "(each seed averaged over the 16 domains).")
+    # per-domain table (iid64)
     rows = []
     for d in DOMAINS:
-        r = {"alan": d, "aile": domain_family(d)}
+        r = {"domain": d, "family": domain_family(d)}
         for m in METHODS:
             v = main_view(df, "iid64", m)
             r[m] = fmt(mean_std(v[v.domain == d]["acc"].values))
         rows.append(r)
-    write_table("T3_per_domain_iid64", pd.DataFrame(rows), "iid64, doğruluk (%) ortalama ± std (5 model).")
+    write_table("T3_per_domain_iid64", pd.DataFrame(rows), "iid64, accuracy (%) mean ± std (5 models).")
     # H1
     a = per_domain_seedmean(df, "iid64", "TENT", "overconf")
     b = per_domain_seedmean(df, "iid64", "BN-adapt", "overconf")
     h1 = wilcoxon_paired(a, b)
     h1["decision"] = decide(h1["p"], h1["mean_diff"] > 0)
     out["H1"] = h1
-    # ek: TENT-BN doğruluk farkı
+    # extra: TENT-BN accuracy difference
     diff = domain_seed_matrix(df, "iid64", "TENT", "acc") - domain_seed_matrix(df, "iid64", "BN-adapt", "acc")
     out["tent_minus_bn_acc_iid64"] = {"mean": float(diff.mean()), "hier_ci": hier_bootstrap_ci(diff),
                                       **wilcoxon_paired(per_domain_seedmean(df, "iid64", "TENT", "acc"),
@@ -213,14 +213,14 @@ def rq1(df):
 
 def decide(p_adj, direction_ok):
     if p_adj < 0.05 and direction_ok:
-        return "desteklendi"
+        return "supported"
     if p_adj < 0.05 and not direction_ok:
-        return "çürütüldü (ters yön)"
-    return "desteklenmedi (kanıt yetersiz)"
+        return "refuted (opposite direction)"
+    return "not supported (insufficient evidence)"
 
 
 def est_cols():
-    # AC referans kullanmaz (src ve matched özdeştir) -> tek satır olarak raporlanır
+    # AC uses no reference (src and matched are identical) -> reported as a single row
     return [("AC", "src")] + [(e, r) for e in CONF_ESTIMATORS if e != "AC" for r in REFS] + [("GDE", None)]
 
 
@@ -246,11 +246,11 @@ def rq2(df):
                 est_name = "est" + col[3:]
                 rho = spearman(per_domain_seedmean(df, cond, m, est_name), per_domain_seedmean(df, cond, m, "acc"))
                 out[cond][m][name] = {"mae": mae, "bias": bias, "spearman": rho}
-                tab.append({"koşul": cond, "yöntem": m, "tahmin edici": name, "MAE (pp)": fmt(mae),
-                            "yanlılık (pp)": fmt(bias), "Spearman ρ": f"{rho:.3f}"})
+                tab.append({"condition": cond, "method": m, "estimator": name, "MAE (pp)": fmt(mae),
+                            "bias (pp)": fmt(bias), "Spearman ρ": f"{rho:.3f}"})
     write_table("T4_estimator_mae", pd.DataFrame(tab),
-                "MAE = |tahmin − gerçek doğruluk|, 16 kaymalı alan üzerinden; 5 model tohumu üzerinden ortalama ± std. "
-                "src = kaynak modelin doğrulama kümesi referansı; matched = aynı TTA yöntemiyle işlenmiş doğrulama kümesi.")
+                "MAE = |estimate − true accuracy| over 16 shifted domains; mean ± std over 5 model seeds. "
+                "src = validation-set reference of the source model; matched = validation set processed with the same TTA method.")
     SUMMARY["rq2"] = out
 
     # H2
@@ -306,7 +306,7 @@ def rq2(df):
 
 
 def gates(df):
-    """Etiketsiz uyarlama kapısı: (koşul, alan, model) başına tahmini en yüksek yöntemi seç."""
+    """Label-free adapt-or-not gate: per (condition, domain, model), pick the method with the highest estimate."""
     v = df[(df.stream_seed == C.MAIN_STREAM_SEED) & (df.variant.isin(METHODS)) & (df.shifted)]
     est_names = ["GDE"] + [f"{e}_{r}" for e in CONF_ESTIMATORS for r in REFS if not (e == "AC" and r == "matched")]
     recs = []
@@ -330,23 +330,23 @@ def gates(df):
     pols = [f"always_{m}" for m in METHODS] + [f"gate_{en}" for en in est_names if f"gate_{en}" in G]
     tab, out = [], {}
     for p in pols:
-        row = {"politika": p}
+        row = {"policy": p}
         for cond in C.CONDITIONS:
             gg = G[G.cond == cond]
             row[cond] = fmt(mean_std(gg.groupby("seed")[p].mean().values))
         allm = mean_std(G.groupby("seed")[p].mean().values)
-        row["tüm koşullar"] = fmt(allm)
+        row["all conditions"] = fmt(allm)
         out[p] = {"all": allm, **{c: mean_std(G[G.cond == c].groupby("seed")[p].mean().values) for c in C.CONDITIONS}}
         tab.append(row)
     write_table("T5_gate_regret", pd.DataFrame(tab),
-                "Pişmanlık = oracle doğruluğu − seçilen yöntemin doğruluğu (pp); 16 kaymalı alan, 5 model; ortalama ± std (tohumlar).")
+                "Regret = oracle accuracy − accuracy of the selected method (pp); 16 shifted domains, 5 models; mean ± std (over seeds).")
     unit = G.groupby(["cond", "domain"]).mean(numeric_only=True)
     fixed = {m: unit[f"always_{m}"].mean() for m in METHODS}
     best_fixed = min(fixed, key=fixed.get)
     h5 = wilcoxon_paired(unit["gate_GDE"].values, unit[f"always_{best_fixed}"].values)
     h5["best_fixed_policy"] = best_fixed
     h5["decision"] = decide(h5["p"], h5["mean_diff"] < 0)
-    # GDE kapısının seçim dağılımı
+    # choice distribution of the GDE gate
     choices = G.groupby("cond")["choice_GDE"].value_counts(normalize=True).unstack(fill_value=0).round(3)
     SUMMARY["gates"] = {"policies": out, "H5": h5, "fixed_policy_mean_regret": fixed,
                         "gde_choice_freq": choices.to_dict(orient="index")}
@@ -355,7 +355,7 @@ def gates(df):
 
 def ablations(df):
     out = {}
-    # (a) orijinal "güncelleme-sonrası tahmin" vs resmi protokol
+    # (a) original "predict-after-update" vs official protocol
     a = per_domain_seedmean(df, "iid64", "TENT-after", "acc", DOMAINS)
     b = per_domain_seedmean(df, "iid64", "TENT", "acc", DOMAINS)
     out["after_vs_official_acc"] = wilcoxon_paired(a, b)
@@ -363,7 +363,7 @@ def ablations(df):
     a = per_domain_seedmean(df, "iid64", "TENT-after", "ece", DOMAINS)
     b = per_domain_seedmean(df, "iid64", "TENT", "ece", DOMAINS)
     out["after_vs_official_ece"] = wilcoxon_paired(a, b)
-    # (b) öğrenme oranı
+    # (b) learning rate
     tab = []
     for v in ["TENT", "TENT-lr1e-2", "TENT-after", "BN-adapt"]:
         e = {k: mean_std(per_seed_domainmean(df, "iid64", v, k)) for k in ["acc", "ece", "overconf"]}
@@ -373,12 +373,12 @@ def ablations(df):
         for col in ["aerr_ATC-MC_src", "aerr_ATC-MC_matched", "aerr_GDE", "aerr_DoC_src"]:
             e[col] = mean_std(per_seed_domainmean(dd, "iid64", v, col))
         out[v] = e
-        tab.append({"varyant": v, "doğruluk (%)": fmt(e["acc"]), "ECE (%)": fmt(e["ece"]),
-                    "aşırı güven (pp)": fmt(e["overconf"]), "MAE ATC-MC src": fmt(e["aerr_ATC-MC_src"]),
+        tab.append({"variant": v, "accuracy (%)": fmt(e["acc"]), "ECE (%)": fmt(e["ece"]),
+                    "overconfidence (pp)": fmt(e["overconf"]), "MAE ATC-MC src": fmt(e["aerr_ATC-MC_src"]),
                     "MAE ATC-MC matched": fmt(e["aerr_ATC-MC_matched"]), "MAE DoC src": fmt(e["aerr_DoC_src"]),
                     "MAE GDE": fmt(e["aerr_GDE"])})
-    write_table("T6_ablation_tent", pd.DataFrame(tab), "iid64, 16 kaymalı alan, 5 model; ortalama ± std.")
-    # (c) referans türü: src vs matched
+    write_table("T6_ablation_tent", pd.DataFrame(tab), "iid64, 16 shifted domains, 5 models; mean ± std.")
+    # (c) reference type: src vs matched
     pv, res = {}, {}
     for m in ["BN-adapt", "TENT"]:
         for e in [x for x in CONF_ESTIMATORS if x != "AC"]:
@@ -392,7 +392,7 @@ def ablations(df):
     for k in res:
         res[k]["p_holm"] = adj[k]
     out["ref_matched_vs_src"] = res
-    # (d) akış sırası varyansı vs model varyansı (model 42 / iid64)
+    # (d) stream order variance vs model variance (model 42 / iid64)
     sv = []
     for m in C.STREAM_METHODS:
         st = df[(df.cond == "iid64") & (df.variant == m) & (df.seed == C.STREAM_ABLATION_MODEL) & df.shifted
@@ -400,9 +400,9 @@ def ablations(df):
         stream_sd = st.groupby("domain")["acc"].std(ddof=1).mean()
         mv = main_view(df, "iid64", m)
         model_sd = mv[mv.shifted].groupby("domain")["acc"].std(ddof=1).mean()
-        sv.append({"yöntem": m, "akış sırası std (pp, 4 akış, model 42)": round(float(stream_sd), 3),
-                   "model tohumu std (pp, 5 model)": round(float(model_sd), 3)})
-    write_table("T7_stream_vs_model_variance", pd.DataFrame(sv), "Alan başına std'nin 16 kaymalı alan üzerinden ortalaması.")
+        sv.append({"method": m, "stream order std (pp, 4 streams, model 42)": round(float(stream_sd), 3),
+                   "model seed std (pp, 5 models)": round(float(model_sd), 3)})
+    write_table("T7_stream_vs_model_variance", pd.DataFrame(sv), "Per-domain std averaged over 16 shifted domains.")
     out["stream_vs_model_sd"] = sv
     SUMMARY["ablations"] = out
 
@@ -415,18 +415,18 @@ def error_analysis(df):
             v = main_view(df, cond, m)
             v = v[v.shifted]
             for c in range(10):
-                rows.append({"koşul": cond, "yöntem": m, "sınıf": CIFAR10_CLASSES[c],
-                             "doğruluk": round(float(v[f"cls_acc_{c}"].mean()), 2)})
-    t = pd.DataFrame(rows).pivot_table(index="sınıf", columns=["koşul", "yöntem"], values="doğruluk")
+                rows.append({"condition": cond, "method": m, "class": CIFAR10_CLASSES[c],
+                             "accuracy": round(float(v[f"cls_acc_{c}"].mean()), 2)})
+    t = pd.DataFrame(rows).pivot_table(index="class", columns=["condition", "method"], values="accuracy")
     t = t.reindex(list(CIFAR10_CLASSES))
     t.columns = [f"{a}/{b}" for a, b in t.columns]
     t = t.reset_index()
-    write_table("T8_per_class_accuracy", t, "Sınıf bazlı doğruluk (%), 16 kaymalı alan ve 5 model ortalaması.")
+    write_table("T8_per_class_accuracy", t, "Per-class accuracy (%), mean over 16 shifted domains and 5 models.")
     out["per_class"] = t.to_dict(orient="records")
-    # tahmin marjinali entropisi (çöküş göstergesi; maksimum ln10 = 2.303)
+    # entropy of the prediction marginal (collapse indicator; maximum ln10 = 2.303)
     out["pred_marginal_entropy"] = {cond: {m: mean_std(per_seed_domainmean(df, cond, m, "pred_marginal_entropy"))
                                            for m in METHODS} for cond in C.CONDITIONS}
-    # en büyük tahmin hataları (iid64 + sorted64, birincil tahmin ediciler)
+    # largest estimation errors (iid64 + sorted64, primary estimators)
     v = df[(df.stream_seed == C.MAIN_STREAM_SEED) & df.variant.isin(METHODS) & df.shifted]
     agg = v.groupby(["cond", "variant", "domain"])[["acc", "est_GDE", "est_ATC-MC_src", "est_DoC_src"]].mean().reset_index()
     for e in ["GDE", "ATC-MC_src", "DoC_src"]:
@@ -436,7 +436,7 @@ def error_analysis(df):
         w = agg.reindex(agg[f"err_{e}"].abs().sort_values(ascending=False).index).head(6)
         worst[e] = w[["cond", "variant", "domain", "acc", f"est_{e}", f"err_{e}"]].round(2).to_dict(orient="records")
     out["worst_errors"] = worst
-    # GDE hata vs gerçek doğruluk ilişkisi (yüksek doğrulukta uyuşma ↔ doğruluk)
+    # GDE error vs true accuracy relationship (agreement ↔ accuracy at high accuracy)
     out["gde_err_vs_acc_spearman"] = spearman(agg["acc"], agg["err_GDE"])
     agg.round(3).to_csv(os.path.join(TABLES_DIR, "domain_level_estimates.csv"), index=False)
     SUMMARY["error_analysis"] = out

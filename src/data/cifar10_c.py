@@ -1,14 +1,14 @@
 """
-CIFAR-10-C (Sentetik Bozulmalar) Veri Yükleyici ve İndirici Modülü
+CIFAR-10-C (Synthetic Corruptions) Data Loader and Downloader Module
 
-Hendrycks & Dietterich (ICLR 2019) tarafından tanımlanan 15 standart bozulma:
-- Noise (Gürültü): gaussian_noise, shot_noise, impulse_noise
-- Blur (Bulanıklık): defocus_blur, glass_blur, motion_blur, zoom_blur
-- Weather (Hava): snow, frost, fog, brightness
-- Digital (Dijital): contrast, elastic_transform, pixelate, jpeg_compression
+The 15 standard corruptions defined by Hendrycks & Dietterich (ICLR 2019):
+- Noise: gaussian_noise, shot_noise, impulse_noise
+- Blur: defocus_blur, glass_blur, motion_blur, zoom_blur
+- Weather: snow, frost, fog, brightness
+- Digital: contrast, elastic_transform, pixelate, jpeg_compression
 
-Hugging Face CDN üzerinden HTTP Range istekleriyle yalnızca Şiddet 5 (Severity 5,
-son 10.000 örnek, 40000:50000) dilimi indirilerek yerel olarak önbelleğe alınır.
+Only the Severity 5 slice (the last 10,000 samples, 40000:50000) is downloaded from the
+Hugging Face CDN via HTTP Range requests and cached locally.
 """
 
 import os
@@ -45,7 +45,7 @@ SEV5_END = NPY_HEADER_OFFSET + 50000 * IMG_BYTES - 1
 
 def download_cifar10_c_corruption(corruption: str, save_dir: str = "data/cifar10_c") -> str:
     """
-    Belirli bir bozulmanın 5. şiddet seviyesini Hugging Face'den indirir ve kaydeder.
+    Downloads severity level 5 of the given corruption from Hugging Face and saves it.
     """
     os.makedirs(save_dir, exist_ok=True)
     out_path = os.path.join(save_dir, f"{corruption}_s5.npy")
@@ -58,18 +58,18 @@ def download_cifar10_c_corruption(corruption: str, save_dir: str = "data/cifar10
     max_retries = 3
     for attempt in range(1, max_retries + 1):
         try:
-            print(f"[{corruption}] İndiriliyor (Deneme {attempt}/{max_retries})...")
+            print(f"[{corruption}] Downloading (attempt {attempt}/{max_retries})...")
             t0 = time.time()
             resp = urllib.request.urlopen(req, timeout=60)
             raw = resp.read()
             if len(raw) != 10000 * IMG_BYTES:
-                raise ValueError(f"Eksik bayt: {len(raw)} != {10000 * IMG_BYTES}")
+                raise ValueError(f"Missing bytes: {len(raw)} != {10000 * IMG_BYTES}")
             arr = np.frombuffer(raw, dtype=np.uint8).reshape(10000, 32, 32, 3)
             np.save(out_path, arr)
-            print(f"[{corruption}] Tamamlandı: {time.time()-t0:.1f} sn -> {out_path}")
+            print(f"[{corruption}] Done: {time.time()-t0:.1f} s -> {out_path}")
             return out_path
         except Exception as e:
-            print(f"[{corruption}] Hata: {e}")
+            print(f"[{corruption}] Error: {e}")
             if attempt == max_retries:
                 raise
             time.sleep(2)
@@ -77,7 +77,7 @@ def download_cifar10_c_corruption(corruption: str, save_dir: str = "data/cifar10
 
 def ensure_cifar10_c_labels(save_dir: str = "data/cifar10_c") -> str:
     """
-    CIFAR-10-C etiket dosyasını indirir ve Şiddet 5 etiketlerini kaydeder.
+    Downloads the CIFAR-10-C label file and saves the Severity 5 labels.
     """
     os.makedirs(save_dir, exist_ok=True)
     out_path = os.path.join(save_dir, "labels_s5.npy")
@@ -91,7 +91,7 @@ def ensure_cifar10_c_labels(save_dir: str = "data/cifar10_c") -> str:
         return out_path
 
     url = f"{HF_BASE_URL}/labels.npy"
-    print("CIFAR-10-C etiketleri indiriliyor...")
+    print("Downloading CIFAR-10-C labels...")
     urllib.request.urlretrieve(url, "data/cifar10_c_labels_full.npy")
     all_labels = np.load("data/cifar10_c_labels_full.npy")
     s5_labels = all_labels[40000:50000]
@@ -101,7 +101,7 @@ def ensure_cifar10_c_labels(save_dir: str = "data/cifar10_c") -> str:
 
 def download_all_cifar10_c(save_dir: str = "data/cifar10_c", max_workers: int = 4):
     """
-    Tüm 15 bozulmayı eşzamanlı indirir.
+    Downloads all 15 corruptions concurrently.
     """
     ensure_cifar10_c_labels(save_dir)
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -111,17 +111,17 @@ def download_all_cifar10_c(save_dir: str = "data/cifar10_c", max_workers: int = 
             try:
                 f.result()
             except Exception as e:
-                print(f"[{c}] İndirme başarısız: {e}")
+                print(f"[{c}] Download failed: {e}")
                 raise
 
 
 class CIFAR10CDataset(Dataset):
     """
-    Tekil bir CIFAR-10-C bozulması (Şiddet 5) için PyTorch Veri Kümesi
+    PyTorch Dataset for a single CIFAR-10-C corruption (Severity 5)
     """
 
     def __init__(self, corruption: str, data_dir: str = "data/cifar10_c", transform=None):
-        assert corruption in CORRUPTIONS, f"Bilinmeyen bozulma: {corruption}"
+        assert corruption in CORRUPTIONS, f"Unknown corruption: {corruption}"
         data_path = os.path.join(data_dir, f"{corruption}_s5.npy")
         label_path = os.path.join(data_dir, "labels_s5.npy")
 
@@ -159,7 +159,7 @@ def get_cifar10_c_dataloader(
     data_dir: str = "data/cifar10_c",
 ) -> DataLoader:
     """
-    Bozulma için DataLoader üretir.
+    Builds a DataLoader for the corruption.
     """
     dataset = CIFAR10CDataset(corruption, data_dir=data_dir)
     generator = None

@@ -1,16 +1,16 @@
 """
-Veri modülü
+Data module
 ===========
-* Eğitim için: Parquet CIFAR-10 Dataset (orijinal kod tabanından korunmuştur; aynı
-  StratifiedShuffleSplit(test_size=0.10, random_state=seed) ayrımı => her model tohumunun
-  kendi 45k/5k ayrımı birebir aynıdır).
-* Değerlendirme için: Tüm alanları (temiz CIFAR-10 test, 15 CIFAR-10-C şiddet-5 bozulması,
-  CIFAR-10.1 v6, kaynak doğrulama kümesi) uint8 dizileri olarak belleğe alır; normalizasyon
-  GPU üzerinde yapılır (torchvision ToTensor+Normalize ile sayısal olarak eşdeğer).
-* Akışlar (streams):
-    - "iid":    Örneklerin rastgele permütasyonu (stream_seed ile).
-    - "sorted": Etikete göre sıralı (sınıf blokları), sınıf sırası ve blok içi sıra rastgele
-                => i.i.d. olmayan, zamansal olarak etiket-korelasyonlu akış.
+* Training: Parquet CIFAR-10 Dataset (kept from the original codebase; the same
+  StratifiedShuffleSplit(test_size=0.10, random_state=seed) split => each model seed's
+  own 45k/5k split is exactly the same).
+* Evaluation: loads all domains (clean CIFAR-10 test, 15 CIFAR-10-C severity-5 corruptions,
+  CIFAR-10.1 v6, source validation set) into memory as uint8 arrays; normalization
+  is done on the GPU (numerically equivalent to torchvision ToTensor+Normalize).
+* Streams:
+    - "iid":    random permutation of the samples (with stream_seed).
+    - "sorted": sorted by label (class blocks); class order and within-block order are random
+                => non-i.i.d., temporally label-correlated stream.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ CORRUPTION_FAMILIES = {
     "weather": ["snow", "frost", "fog", "brightness"],
     "digital": ["contrast", "elastic_transform", "pixelate", "jpeg_compression"],
 }
-# Değerlendirme alanları: temiz + 15 sentetik + 1 doğal kayma = 17 alan
+# Evaluation domains: clean + 15 synthetic + 1 natural shift = 17 domains
 DOMAINS = ["clean"] + CORRUPTIONS + ["cifar10_1"]
 
 
@@ -62,7 +62,7 @@ def domain_family(d: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Eğitim veri kümesi (orijinal kod tabanı)
+# Training dataset (original codebase)
 # ---------------------------------------------------------------------------
 class ParquetCIFAR10Dataset(Dataset):
     def __init__(self, parquet_path: str, transform=None):
@@ -101,7 +101,7 @@ def get_train_val_test_datasets(seed: int):
 
 
 # ---------------------------------------------------------------------------
-# Hızlı değerlendirme dizileri
+# Fast evaluation arrays
 # ---------------------------------------------------------------------------
 def _decode_parquet_uint8(parquet_path: str, cache_path: str) -> Tuple[np.ndarray, np.ndarray]:
     if os.path.exists(cache_path):
@@ -126,7 +126,7 @@ def load_cifar10_train() -> Tuple[np.ndarray, np.ndarray]:
 
 
 def load_val_split(seed: int) -> Tuple[np.ndarray, np.ndarray]:
-    """Model tohumuna ait 5.000'lik temiz kaynak doğrulama kümesi (eğitimde görülmedi)."""
+    """Clean 5,000-image source validation set of the given model seed (not seen during training)."""
     x, y = load_cifar10_train()
     _, va = split_indices(y, seed)
     return x[va], y[va]
@@ -147,7 +147,7 @@ def load_domain(domain: str) -> Tuple[np.ndarray, np.ndarray]:
 
 
 def to_gpu_normalized(x_uint8: np.ndarray, device: str = "cuda") -> torch.Tensor:
-    """(N,H,W,3) uint8 -> (N,3,H,W) float32, CIFAR-10 normalizasyonu ile (GPU'da)."""
+    """(N,H,W,3) uint8 -> (N,3,H,W) float32 with CIFAR-10 normalization (on the GPU)."""
     t = torch.from_numpy(x_uint8).to(device).permute(0, 3, 1, 2).float().div_(255.0)
     mean = torch.tensor(CIFAR10_MEAN, device=device).view(1, 3, 1, 1)
     std = torch.tensor(CIFAR10_STD, device=device).view(1, 3, 1, 1)
@@ -155,7 +155,7 @@ def to_gpu_normalized(x_uint8: np.ndarray, device: str = "cuda") -> torch.Tensor
 
 
 def make_stream(labels: np.ndarray, kind: str, stream_seed: int) -> np.ndarray:
-    """Akış sırası (indeks dizisi). Tüm örnekler tam olarak bir kez kullanılır (tekrar yok)."""
+    """Stream order (index array). Every sample is used exactly once (no repeats)."""
     rng = np.random.default_rng(stream_seed)
     n = len(labels)
     if kind == "iid":

@@ -1,15 +1,15 @@
 """
-Test-Time Batch Normalization Adaptation (BN-adapt) Yöntem Modülü
+Test-Time Batch Normalization Adaptation (BN-adapt) Method Module
 
 Schneider et al. (NeurIPS 2020):
-- Model ağırlıklarını ve afin parametrelerini tamamen dondurur.
-- Hiçbir etiket veya optimizasyon/gradyan adımı kullanmaz (label-free, gradient-free).
-- Test partisi üzerinden anlık ortalama ve varyansı hesaplayarak BatchNorm katmanlarını günceller.
-- N=1 durumunda teklifteki kayıtlı kural:
-  * Varyans kaynakta dondurulur: sigma_blend^2 = sigma_source^2
-  * x: tekil örneğin kanal uzamsal ortalaması (per-channel spatial mean)
-  * Ortalama harmanlanır: mu_blend = lambda * mu_source + (1 - lambda) * x
-  * lambda sabittir (önceden belirlenmiş pre-registered değer, örn. 0.9 [VERIFY]).
+- Fully freezes the model weights and affine parameters.
+- Uses no labels and no optimization/gradient step (label-free, gradient-free).
+- Updates the BatchNorm layers by computing the current mean and variance over the test batch.
+- Registered rule from the proposal for N=1:
+  * The variance is frozen at the source value: sigma_blend^2 = sigma_source^2
+  * x: per-channel spatial mean of the single sample
+  * The mean is blended: mu_blend = lambda * mu_source + (1 - lambda) * x
+  * lambda is fixed (a pre-registered value, e.g. 0.9 [VERIFY]).
 """
 
 from typing import Optional
@@ -19,9 +19,9 @@ import torch.nn as nn
 
 class BlendedBatchNorm2d(nn.Module):
     """
-    N=1 durumunda per-channel spatial mean ve dondurulmuş kaynak varyansı ile
-    harmanlama (blending fallback) yapan sarmalayıcı BatchNorm katmanı.
-    N > 1 durumunda standart BatchNorm2d anlık parti istatistiklerini kullanır.
+    Wrapper BatchNorm layer that, for N=1, blends (blending fallback) using the per-channel
+    spatial mean and the frozen source variance.
+    For N > 1 it uses the standard BatchNorm2d current-batch statistics.
     """
 
     def __init__(self, original_bn: nn.BatchNorm2d, blend_lambda: float = 0.9):
@@ -30,7 +30,7 @@ class BlendedBatchNorm2d(nn.Module):
         self.eps = original_bn.eps
         self.blend_lambda = blend_lambda
 
-        # Kaynak istatistikleri ve afin parametreler
+        # Source statistics and affine parameters
         self.register_buffer("running_mean", original_bn.running_mean.clone().detach())
         self.register_buffer("running_var", original_bn.running_var.clone().detach())
         
@@ -49,27 +49,27 @@ class BlendedBatchNorm2d(nn.Module):
 
         if b == 1:
             # N=1 Blending Fallback:
-            # 1. x_c: Tekil örneğin kanal uzamsal ortalaması (1, C, 1, 1)
+            # 1. x_c: per-channel spatial mean of the single sample (1, C, 1, 1)
             spatial_mean = x.mean(dim=[2, 3], keepdim=True)
             
             # 2. mu_blend: lambda * mu_source + (1 - lambda) * x_c
             source_mean = self.running_mean.view(1, c, 1, 1)
             mu_blend = self.blend_lambda * source_mean + (1.0 - self.blend_lambda) * spatial_mean
 
-            # 3. sigma_blend^2: Kaynak varyansı dondurulur
+            # 3. sigma_blend^2: the source variance is frozen
             sigma_blend_sq = self.running_var.view(1, c, 1, 1)
 
-            # Normalizasyon
+            # Normalization
             x_norm = (x - mu_blend) / torch.sqrt(sigma_blend_sq + self.eps)
 
-            # Afin ölçekleme
+            # Affine scaling
             if self.weight is not None:
                 x_norm = x_norm * self.weight.view(1, c, 1, 1)
             if self.bias is not None:
                 x_norm = x_norm + self.bias.view(1, c, 1, 1)
             return x_norm
         else:
-            # N > 1 için standart Test-Time BN: Anlık partinin ortalama ve varyansı
+            # Standard test-time BN for N > 1: mean and variance of the current batch
             batch_mean = x.mean(dim=[0, 2, 3], keepdim=True)
             batch_var = x.var(dim=[0, 2, 3], unbiased=False, keepdim=True)
 
@@ -83,8 +83,8 @@ class BlendedBatchNorm2d(nn.Module):
 
 def convert_to_blended_bn(model: nn.Module, blend_lambda: float = 0.9) -> nn.Module:
     """
-    Model içerisindeki tüm BatchNorm2d katmanlarını N=1 harmanlamasını destekleyen
-    BlendedBatchNorm2d katmanlarına dönüştürür.
+    Converts every BatchNorm2d layer in the model into a BlendedBatchNorm2d layer
+    that supports N=1 blending.
     """
     for name, module in model.named_children():
         if isinstance(module, nn.BatchNorm2d):
@@ -96,8 +96,8 @@ def convert_to_blended_bn(model: nn.Module, blend_lambda: float = 0.9) -> nn.Mod
 
 class BNAdaptAdapter:
     """
-    BN-adapt adaptasyon yöneticisi.
-    Kesinlikle etiket (target) almaz, gradyan hesaplamaz.
+    BN-adapt adaptation manager.
+    Never takes labels (targets) and never computes gradients.
     """
 
     def __init__(self, model: nn.Module, blend_lambda: float = 0.9):
@@ -108,7 +108,7 @@ class BNAdaptAdapter:
     @torch.no_grad()
     def adapt_and_predict(self, x: torch.Tensor) -> torch.Tensor:
         """
-        Gelen test partisini normalize ederek tahmin üretir.
+        Normalizes the incoming test batch and produces predictions.
         """
         return self.model(x)
 

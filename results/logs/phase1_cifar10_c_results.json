@@ -58,7 +58,7 @@
         2.5,
         5.02
       ],
-      "ci_caveat": "3 tohum kullan\u0131ld\u0131\u011f\u0131ndan g\u00fcven aral\u0131klar\u0131 yakla\u015f\u0131k ve yaln\u0131zca g\u00f6sterge niteli\u011findedir (indicative only)."
+      "ci_caveat": "With only 3 seeds, the confidence intervals are approximate and indicative only."
     }
   },
   "family_summary": {

@@ -63,7 +63,7 @@
       "val_acc": 94.84,
       "clean_test_acc": 93.86,
       "train_minutes": 47.5,
-      "origin": "orijinal depo (dondurulmuş) — süre DOĞRULANAMADI"
+      "origin": "original repository (frozen) — duration COULD NOT BE VERIFIED"
     },
     {
       "seed": 43,
@@ -71,7 +71,7 @@
       "val_acc": 93.54,
       "clean_test_acc": 93.44,
       "train_minutes": 45.0,
-      "origin": "orijinal depo (dondurulmuş)"
+      "origin": "original repository (frozen)"
     },
     {
       "seed": 44,
@@ -79,7 +79,7 @@
       "val_acc": 93.88,
       "clean_test_acc": 93.88,
       "train_minutes": 44.8,
-      "origin": "orijinal depo (dondurulmuş)"
+      "origin": "original repository (frozen)"
     },
     {
       "seed": 45,
@@ -87,7 +87,7 @@
       "val_acc": 94.52,
       "clean_test_acc": 93.71,
       "train_minutes": 99.7,
-      "origin": "bu çalışmada eğitildi (GPU paylaşımlı; süre karşılaştırılamaz)"
+      "origin": "trained in this study (shared GPU; duration not comparable)"
     },
     {
       "seed": 46,
@@ -95,7 +95,7 @@
       "val_acc": 94.14,
       "clean_test_acc": 93.88,
       "train_minutes": 69.0,
-      "origin": "bu çalışmada eğitildi (GPU paylaşımlı; süre karşılaştırılamaz)"
+      "origin": "trained in this study (shared GPU; duration not comparable)"
     }
   ],
   "source_clean_acc": {
@@ -361,7 +361,7 @@
       "W": 63.0,
       "p": 0.820892333984375,
       "rank_biserial": 0.07352941176470588,
-      "decision": "desteklenmedi (kanıt yetersiz)"
+      "decision": "not supported (insufficient evidence)"
     },
     "tent_minus_bn_acc_iid64": {
       "mean": 3.204875,
@@ -1184,7 +1184,7 @@
       "p": 0.820892333984375,
       "rank_biserial": 0.07352941176470588,
       "p_holm": 1.0,
-      "decision": "desteklenmedi (kanıt yetersiz)"
+      "decision": "not supported (insufficient evidence)"
     },
     "AC-TS": {
       "n": 16,
@@ -1194,7 +1194,7 @@
       "p": 3.0517578125e-05,
       "rank_biserial": 1.0,
       "p_holm": 0.000152587890625,
-      "decision": "desteklendi"
+      "decision": "supported"
     },
     "DoC": {
       "n": 16,
@@ -1204,7 +1204,7 @@
       "p": 0.820892333984375,
       "rank_biserial": 0.07352941176470588,
       "p_holm": 1.0,
-      "decision": "desteklenmedi (kanıt yetersiz)"
+      "decision": "not supported (insufficient evidence)"
     },
     "ATC-MC": {
       "n": 16,
@@ -1214,7 +1214,7 @@
       "p": 3.0517578125e-05,
       "rank_biserial": 1.0,
       "p_holm": 0.000152587890625,
-      "decision": "desteklendi"
+      "decision": "supported"
     },
     "ATC-NE": {
       "n": 16,
@@ -1224,7 +1224,7 @@
       "p": 3.0517578125e-05,
       "rank_biserial": 1.0,
       "p_holm": 0.000152587890625,
-      "decision": "desteklendi"
+      "decision": "supported"
     }
   },
   "H3": {
@@ -1237,7 +1237,7 @@
       "p": 0.21142578125,
       "rank_biserial": -0.36764705882352944,
       "p_holm": 0.21142578125,
-      "decision": "desteklenmedi (kanıt yetersiz)"
+      "decision": "not supported (insufficient evidence)"
     },
     "TENT": {
       "best_conf_estimator": "ATC-NE (matched)",
@@ -1248,7 +1248,7 @@
       "p": 0.000152587890625,
       "rank_biserial": -0.9558823529411765,
       "p_holm": 0.00030517578125,
-      "decision": "desteklendi"
+      "decision": "supported"
     }
   },
   "H4": {
@@ -1260,7 +1260,7 @@
       "p": 3.0517578125e-05,
       "rank_biserial": -1.0,
       "p_holm": 0.0001220703125,
-      "decision": "desteklendi"
+      "decision": "supported"
     },
     "confMAE_BN-adapt_sorted64_vs_iid64": {
       "n": 16,
@@ -1270,7 +1270,7 @@
       "p": 3.0517578125e-05,
       "rank_biserial": 1.0,
       "p_holm": 0.0001220703125,
-      "decision": "desteklendi"
+      "decision": "supported"
     },
     "acc_TENT_vs_Source_sorted64": {
       "n": 16,
@@ -1280,7 +1280,7 @@
       "p": 3.0517578125e-05,
       "rank_biserial": -1.0,
       "p_holm": 0.0001220703125,
-      "decision": "desteklendi"
+      "decision": "supported"
     },
     "confMAE_TENT_sorted64_vs_iid64": {
       "n": 16,
@@ -1290,7 +1290,7 @@
       "p": 3.0517578125e-05,
       "rank_biserial": 1.0,
       "p_holm": 0.0001220703125,
-      "decision": "desteklendi"
+      "decision": "supported"
     }
   },
   "gates": {
@@ -1525,7 +1525,7 @@
       "p": 0.0009815397525216685,
       "rank_biserial": -1.0,
       "best_fixed_policy": "Source",
-      "decision": "desteklendi"
+      "decision": "supported"
     },
     "fixed_policy_mean_regret": {
       "Source": 11.8519375,
@@ -1805,21 +1805,21 @@
     },
     "stream_vs_model_sd": [
       {
-        "yöntem": "BN-adapt",
-        "akış sırası std (pp, 4 akış, model 42)": 0.2,
-        "model tohumu std (pp, 5 model)": 0.998
+        "method": "BN-adapt",
+        "stream order std (pp, 4 streams, model 42)": 0.2,
+        "model seed std (pp, 5 models)": 0.998
       },
       {
-        "yöntem": "TENT",
-        "akış sırası std (pp, 4 akış, model 42)": 0.461,
-        "model tohumu std (pp, 5 model)": 0.859
+        "method": "TENT",
+        "stream order std (pp, 4 streams, model 42)": 0.461,
+        "model seed std (pp, 5 models)": 0.859
       }
     ]
   },
   "error_analysis": {
     "per_class": [
       {
-        "sınıf": "airplane",
+        "class": "airplane",
         "iid64/BN-adapt": 79.18,
         "iid64/Source": 60.51,
         "iid64/TENT": 82.6,
@@ -1828,7 +1828,7 @@
         "sorted64/TENT": 19.26
       },
       {
-        "sınıf": "automobile",
+        "class": "automobile",
         "iid64/BN-adapt": 80.49,
         "iid64/Source": 50.46,
         "iid64/TENT": 85.33,
@@ -1837,7 +1837,7 @@
         "sorted64/TENT": 23.92
       },
       {
-        "sınıf": "bird",
+        "class": "bird",
         "iid64/BN-adapt": 70.08,
         "iid64/Source": 61.37,
         "iid64/TENT": 70.07,
@@ -1846,7 +1846,7 @@
         "sorted64/TENT": 19.75
       },
       {
-        "sınıf": "cat",
+        "class": "cat",
         "iid64/BN-adapt": 65.95,
         "iid64/Source": 62.5,
         "iid64/TENT": 73.61,
@@ -1855,7 +1855,7 @@
         "sorted64/TENT": 20.13
       },
       {
-        "sınıf": "deer",
+        "class": "deer",
         "iid64/BN-adapt": 74.33,
         "iid64/Source": 58.33,
         "iid64/TENT": 77.35,
@@ -1864,7 +1864,7 @@
         "sorted64/TENT": 16.44
       },
       {
-        "sınıf": "dog",
+        "class": "dog",
         "iid64/BN-adapt": 69.23,
         "iid64/Source": 40.25,
         "iid64/TENT": 70.28,
@@ -1873,7 +1873,7 @@
         "sorted64/TENT": 19.51
       },
       {
-        "sınıf": "frog",
+        "class": "frog",
         "iid64/BN-adapt": 78.49,
         "iid64/Source": 64.89,
         "iid64/TENT": 83.33,
@@ -1882,7 +1882,7 @@
         "sorted64/TENT": 18.25
       },
       {
-        "sınıf": "horse",
+        "class": "horse",
         "iid64/BN-adapt": 82.31,
         "iid64/Source": 46.69,
         "iid64/TENT": 82.83,
@@ -1891,7 +1891,7 @@
         "sorted64/TENT": 16.7
       },
       {
-        "sınıf": "ship",
+        "class": "ship",
         "iid64/BN-adapt": 84.28,
         "iid64/Source": 65.22,
         "iid64/TENT": 86.73,
@@ -1900,7 +1900,7 @@
         "sorted64/TENT": 19.64
       },
       {
-        "sınıf": "truck",
+        "class": "truck",
         "iid64/BN-adapt": 81.83,
         "iid64/Source": 53.06,
         "iid64/TENT": 86.08,

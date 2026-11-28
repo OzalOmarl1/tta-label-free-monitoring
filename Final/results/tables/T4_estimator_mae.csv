@@ -1,4 +1,4 @@
-koşul,yöntem,tahmin edici,MAE (pp),yanlılık (pp),Spearman ρ
+condition,method,estimator,MAE (pp),bias (pp),Spearman ρ
 iid64,Source,AC,30.02 ± 0.54,30.02 ± 0.54,0.953
 iid64,Source,AC-TS (src),22.58 ± 0.82,22.58 ± 0.82,0.950
 iid64,Source,AC-TS (matched),22.58 ± 0.82,22.58 ± 0.82,0.950

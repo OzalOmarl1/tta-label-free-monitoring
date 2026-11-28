@@ -1,24 +1,24 @@
 """
-Faz 1 Deney Yürütücüsü:
-CIFAR-10-C (Şiddet 5) Üzerinde Source, BN-adapt ve TENT (N=64, 3 Tohum)
+Phase 1 Experiment Runner:
+Source, BN-adapt and TENT on CIFAR-10-C (Severity 5) (N=64, 3 Seeds)
 
-Değerlendirme Protokolü:
-- Model: ResNet-18 (Dondurulmuş Checkpoint: src/models/checkpoints/resnet18_cifar10_seed42.pth)
-- Bütünlük Kontrolü: results/logs/checkpoint_hashes.json üzerinden SHA256 teyidi.
-- Yöntemler:
-  * Source (Baseline / Dondurulmuş çıkarım)
-  * BN-adapt (Anlık parti istatistikleri ile test-time BN)
-  * TENT (Entropi minimizasyonu, lr=1e-3 [VERIFY], 1 adım)
-- Parti Boyutu: N=64
-- Tohumlar (3 seeds): 42, 43, 44 (Veri akışı permütasyon tohumları)
-- Bozulmalar (15 standart CIFAR-10-C bozulması):
+Evaluation protocol:
+- Model: ResNet-18 (frozen checkpoint: src/models/checkpoints/resnet18_cifar10_seed42.pth)
+- Integrity check: SHA256 confirmation against results/logs/checkpoint_hashes.json.
+- Methods:
+  * Source (baseline / frozen inference)
+  * BN-adapt (test-time BN with current-batch statistics)
+  * TENT (entropy minimization, lr=1e-3 [VERIFY], 1 step)
+- Batch size: N=64
+- Seeds (3 seeds): 42, 43, 44 (data stream permutation seeds)
+- Corruptions (the 15 standard CIFAR-10-C corruptions):
   * Noise: gaussian_noise, shot_noise, impulse_noise
   * Blur: defocus_blur, glass_blur, motion_blur, zoom_blur
   * Weather: snow, frost, fog, brightness
   * Digital: contrast, elastic_transform, pixelate, jpeg_compression
-- Çıktılar:
-  * results/logs/phase1_cifar10_c_results.json (Ham ve özet sonuçlar)
-  * Bozulma bazlı ortalama doğruluk ve %95 Bootstrap Güven Aralıkları (CIs).
+- Outputs:
+  * results/logs/phase1_cifar10_c_results.json (raw and summary results)
+  * Per-corruption mean accuracy and 95% bootstrap confidence intervals (CIs).
 """
 
 import os
@@ -48,24 +48,24 @@ BATCH_SIZE = 64
 
 def run_phase1_experiments():
     print("=" * 80)
-    print("FAZ 1: CIFAR-10-C (ŞİDDET 5) TTA DENEYLERİ BAŞLATILIYOR")
-    print(f"Yöntemler: {METHODS} | Batch Size: {BATCH_SIZE} | Tohumlar: {SEEDS}")
+    print("PHASE 1: STARTING CIFAR-10-C (SEVERITY 5) TTA EXPERIMENTS")
+    print(f"Methods: {METHODS} | Batch Size: {BATCH_SIZE} | Seeds: {SEEDS}")
     print("=" * 80)
 
-    # 1. Checkpoint SHA256 bütünlüğünü doğrula
-    print("\n[Adım 1/3] Kontrol noktası SHA256 hash bütünlüğü doğrulanıyor...")
+    # 1. Verify checkpoint SHA256 integrity
+    print("\n[Step 1/3] Verifying checkpoint SHA256 hash integrity...")
     ckpt_hash = verify_checkpoint_integrity(CHECKPOINT_PATH, HASH_LOG_PATH)
-    print(f"-> Doğrulandı! SHA256: {ckpt_hash}")
+    print(f"-> Verified! SHA256: {ckpt_hash}")
 
-    # 2. Deney matrisini yürüt
-    print("\n[Adım 2/3] Deneyler yürütülüyor (15 bozulma x 3 yöntem x 3 tohum = 135 koğum)...")
+    # 2. Run the experiment grid
+    print("\n[Step 2/3] Running experiments (15 corruptions x 3 methods x 3 seeds = 135 runs)...")
     results = []
     total_runs = len(CORRUPTIONS) * len(METHODS) * len(SEEDS)
     current_run = 0
     t_start_total = time.time()
 
     for corruption in CORRUPTIONS:
-        print(f"\n--- Bozulma: {corruption.upper()} (Şiddet 5) ---")
+        print(f"\n--- Corruption: {corruption.upper()} (Severity 5) ---")
         for method in METHODS:
             for seed in SEEDS:
                 current_run += 1
@@ -82,15 +82,15 @@ def run_phase1_experiments():
                 results.append(res)
                 print(
                     f"[{current_run:3d}/{total_runs:3d}] {method:10s} | Seed {seed} | "
-                    f"Doğruluk: %{res['accuracy']:5.2f} | ECE: %{res['ece']:5.2f} | "
-                    f"Süre: {dt:.2f}s"
+                    f"Accuracy: %{res['accuracy']:5.2f} | ECE: %{res['ece']:5.2f} | "
+                    f"Time: {dt:.2f}s"
                 )
 
     total_duration = time.time() - t_start_total
-    print(f"\nTüm koğumlar tamamlandı! Toplam süre: {total_duration/60:.2f} dakika.")
+    print(f"\nAll runs finished! Total time: {total_duration/60:.2f} minutes.")
 
-    # 3. İstatistiksel Analiz: Ortalama, İki Aşamalı Kümeleme Bootstrap CIs ve Aile Özetleri
-    print("\n[Adım 3/3] İstatistiksel analiz ve bootstrap güven aralıkları hesaplanıyor...")
+    # 3. Statistical analysis: means, two-stage cluster bootstrap CIs and family summaries
+    print("\n[Step 3/3] Computing statistical analysis and bootstrap confidence intervals...")
 
     summary_by_corruption = {}
     for c in CORRUPTIONS:
@@ -112,7 +112,7 @@ def run_phase1_experiments():
                 "seed_accs": accs,
             }
 
-    # Aile bazlı ortalamalar
+    # Per-family means
     family_summary = {}
     for fam_name, fam_corruptions in CORRUPTION_FAMILIES.items():
         family_summary[fam_name] = {}
@@ -123,7 +123,7 @@ def run_phase1_experiments():
             ]
             family_summary[fam_name][m] = round(float(np.mean(fam_accs)), 2)
 
-    # Genel ortalama (15 bozulma)
+    # Overall mean (15 corruptions)
     overall_summary = {}
     for m in METHODS:
         all_accs = [summary_by_corruption[c][m]["mean_acc"] for c in CORRUPTIONS]
@@ -156,11 +156,11 @@ def run_phase1_experiments():
     with open(RESULTS_PATH, "w", encoding="utf-8") as f:
         json.dump(output_payload, f, indent=2)
 
-    print(f"Tüm Faz 1 sonuçları kaydedildi -> {RESULTS_PATH}")
+    print(f"All Phase 1 results saved -> {RESULTS_PATH}")
     return output_payload
 
 
 if __name__ == "__main__":
-    # KULLANIMDAN KALDIRILDI (AUDIT A2/A8): Bu betik tek checkpoint (seed42) ile 3 'tohum' koşturuyordu
-    # (model varyansı yok) ve sonuçları revize betikle AYNI dosyanın üzerine yazıyordu.
-    raise SystemExit('run_phase1.py kullanımdan kaldırıldı; scripts/run_phase1_revised.py kullanın.')
+    # DEPRECATED (AUDIT A2/A8): This script ran 3 'seeds' with a single checkpoint (seed42)
+    # (no model variance) and wrote its results over the SAME file as the revised script.
+    raise SystemExit('run_phase1.py is deprecated; use scripts/run_phase1_revised.py.')

@@ -1,4 +1,4 @@
-"""Depo kökü ve paylaşılan veri/kontrol noktası yolları (veri ve checkpoint'ler depo kökünde tutulur)."""
+"""Repository root and shared data/checkpoint paths (data and checkpoints live at the repository root)."""
 import os
 
 FINAL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
