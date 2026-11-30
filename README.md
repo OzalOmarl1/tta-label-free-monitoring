@@ -1,8 +1,25 @@
+<div align="center">
+
 # Can We Trust the Adapted Model Without Labels?
 
 **Validity of Label-Free Accuracy Estimators after Test-Time Adaptation and an Adapt-or-Not Gate**
 
-Ozal Omarli ([ORCID 0009-0009-4351-6481](https://orcid.org/0009-0009-4351-6481)) — Advisor: Asst. Prof. Ramin Abbaszadi ([ORCID 0000-0002-3939-9704](https://orcid.org/0000-0002-3939-9704)) — OSTİM Technical University, Deep Learning Final Project
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![PyTorch 2.11](https://img.shields.io/badge/PyTorch-2.11-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![CUDA 12.8](https://img.shields.io/badge/CUDA-12.8-76B900?logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-toolkit)
+[![NumPy 2.5](https://img.shields.io/badge/NumPy-2.5-013243?logo=numpy&logoColor=white)](https://numpy.org/)
+[![pandas 3.1](https://img.shields.io/badge/pandas-3.1-150458?logo=pandas&logoColor=white)](https://pandas.pydata.org/)
+[![SciPy 1.18](https://img.shields.io/badge/SciPy-1.18-8CAAE6?logo=scipy&logoColor=white)](https://scipy.org/)
+[![scikit-learn 1.9](https://img.shields.io/badge/scikit--learn-1.9-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Matplotlib 3.11](https://img.shields.io/badge/Matplotlib-3.11-11557C)](https://matplotlib.org/)
+[![Preregistered](https://img.shields.io/badge/study-preregistered-blueviolet)](Final/PREREGISTRATION.md)
+[![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](Final/tests/test_core.py)
+[![Data](https://img.shields.io/badge/data-CIFAR--10%20%7C%20CIFAR--10--C%20%7C%20CIFAR--10.1-lightgrey)](data/README.md)
+[![Weights](https://img.shields.io/badge/weights-v1.0%20release-blue?logo=github&logoColor=white)](https://github.com/OzalOmarl1/tta-label-free-monitoring/releases/tag/v1.0)
+
+Ozal Omarli — Advisor: Asst. Prof. Ramin Abbaszadi — OSTİM Technical University
+
+</div>
 
 ---
 

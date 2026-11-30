@@ -2,7 +2,7 @@
 
 **Can We Trust the Adapted Model Without Labels? Validity of Label-Free Accuracy Estimators after Test-Time Adaptation and an Adapt-or-Not Gate**
 
-Ozal Omarli (260801900, [ORCID 0009-0009-4351-6481](https://orcid.org/0009-0009-4351-6481)) — Advisor: Asst. Prof. Ramin Abbaszadi ([ORCID 0000-0002-3939-9704](https://orcid.org/0000-0002-3939-9704)) — OSTİM Technical University, 2026–2027 Fall
+Ozal Omarli (260801900) — Advisor: Asst. Prof. Ramin Abbaszadi — OSTİM Technical University, 2026–2027 Fall
 
 ## What does it do?
 Source, BN-adapt and TENT are run on 5 independent ResNet-18 source models, 17 distribution domains (clean CIFAR-10, 15× CIFAR-10-C severity 5, CIFAR-10.1) and 2 stream conditions (i.i.d. / label-sorted, N=64). The post-TTA error structure of the AC, AC-TS, DoC, ATC-MC, ATC-NE and GDE (agreement between independent models) estimators is then measured with preregistered hypothesis tests, and a label-free "adapt / do not adapt" gate is evaluated.
