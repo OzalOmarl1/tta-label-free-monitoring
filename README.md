@@ -2,7 +2,7 @@
 
 **Validity of Label-Free Accuracy Estimators after Test-Time Adaptation and an Adapt-or-Not Gate**
 
-Ozal Omarli — Advisor: Asst. Prof. Ramin Abbaszadi — OSTİM Technical University, Deep Learning Final Project
+Ozal Omarli ([ORCID 0009-0009-4351-6481](https://orcid.org/0009-0009-4351-6481)) — Advisor: Asst. Prof. Ramin Abbaszadi ([ORCID 0000-0002-3939-9704](https://orcid.org/0000-0002-3939-9704)) — OSTİM Technical University, Deep Learning Final Project
 
 ---
 
