@@ -24,4 +24,4 @@
 [V3] {'seed': 43, 'corruption': 'jpeg_compression', 'method': 'Source', 'reported_acc': 74.56, 'reproduced_acc': 74.56, 'abs_diff': 0.0, 'reported_ece': 14.87, 'reproduced_ece': 14.87}
 [V3] {'seed': 43, 'corruption': 'jpeg_compression', 'method': 'BN-adapt', 'reported_acc': 70.0, 'reproduced_acc': 70.0, 'abs_diff': 0.0, 'reported_ece': 17.93, 'reproduced_ece': 17.93}
 [V3] {'seed': 43, 'corruption': 'jpeg_compression', 'method': 'TENT', 'reported_acc': 75.64, 'reproduced_acc': 75.64, 'abs_diff': 0.0, 'reported_ece': 17.43, 'reproduced_ece': 17.44}
-Saved -> F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\results\logs\audit_verification.json
+Saved -> Final\results\logs\audit_verification.json

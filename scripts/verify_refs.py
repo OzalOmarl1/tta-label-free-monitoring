@@ -172,7 +172,7 @@ def query_crossref(title: str) -> Optional[Dict[str, Any]]:
     }
     url = f"{base_url}?{urllib.parse.urlencode(params)}"
     headers = {
-        "User-Agent": "AntigravityRefVerifier/3.0 (mailto:ozalomerli011@gmail.com)"
+        "User-Agent": "AntigravityRefVerifier/3.0"
     }
     req = urllib.request.Request(url, headers=headers)
     try:

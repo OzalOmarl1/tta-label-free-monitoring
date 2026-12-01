@@ -7,4 +7,4 @@
 [V1/V2] seed 44: {'sha256': 'd4492522d89c10437516bda3346ef979ca0c8c5ef706d318bdbe38186fdb6922', 'best_epoch_in_ckpt': 47, 'val_acc_in_ckpt': 93.88, 'clean_test_acc_recomputed': 93.88, 'val_acc_recomputed': 93.88, 'sha256_matches_frozen': True, 'claimed_clean_test_acc': 93.88, 'claimed_val_acc': 93.88, 'clean_acc_matches_claim': True}
 [V1/V2] seed 45: {'sha256': '225c0a0e6592904b1b46d3a7af281f7ba9a0e179f53e9fb0c99a068269e3b23d', 'best_epoch_in_ckpt': 50, 'val_acc_in_ckpt': 94.52, 'clean_test_acc_recomputed': 93.71, 'val_acc_recomputed': 94.52}
 [V1/V2] seed 46: {'sha256': '11879abab5a49b4c9d8dd7d284e351ce24593c490d98f519fca3f48fb95b1c9a', 'best_epoch_in_ckpt': 49, 'val_acc_in_ckpt': 94.14, 'clean_test_acc_recomputed': 93.88, 'val_acc_recomputed': 94.14}
-Saved -> F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\results\logs\audit_verification.json
+Saved -> Final\results\logs\audit_verification.json

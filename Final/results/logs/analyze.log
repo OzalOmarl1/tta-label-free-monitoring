@@ -1,6 +1,6 @@
-F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\scripts\analyze.py:293: Pandas4Warning: Starting with pandas version 4.0 all arguments of mean will be keyword-only.
+Final\scripts\analyze.py:293: Pandas4Warning: Starting with pandas version 4.0 all arguments of mean will be keyword-only.
   df_["abs_conf_mean"] = df_[[f"abs_{e}_src" for e in CONF_ESTIMATORS]].mean(1)
-F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\scripts\analyze.py:293: Pandas4Warning: Starting with pandas version 4.0 all arguments of mean will be keyword-only.
+Final\scripts\analyze.py:293: Pandas4Warning: Starting with pandas version 4.0 all arguments of mean will be keyword-only.
   df_["abs_conf_mean"] = df_[[f"abs_{e}_src" for e in CONF_ESTIMATORS]].mean(1)
 {
  "n_runs": 782,

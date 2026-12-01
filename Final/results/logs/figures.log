@@ -1,7 +1,7 @@
-figure: F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\figures\fig1_training_curves.png
-figure: F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\figures\fig2_per_domain_accuracy.png
-figure: F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\figures\fig3_reliability.png
-figure: F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\figures\fig4_estimate_vs_true.png
-figure: F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\figures\fig5_mae_heatmap.png
-figure: F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\figures\fig6_gate_regret.png
-figure: F:\OSTIM\Deep Learning Ostim\Vize-Final Proje\Final\figures\fig7_tent_ablation.png
+figure: Final\figures\fig1_training_curves.png
+figure: Final\figures\fig2_per_domain_accuracy.png
+figure: Final\figures\fig3_reliability.png
+figure: Final\figures\fig4_estimate_vs_true.png
+figure: Final\figures\fig5_mae_heatmap.png
+figure: Final\figures\fig6_gate_regret.png
+figure: Final\figures\fig7_tent_ablation.png

@@ -152,13 +152,13 @@ As instructed, causal speculation (overfitting, gradient collapse, etc.) was rem
   * `src/models/checkpoints/resnet18_cifar10_seed42.pth`
   * `src/models/checkpoints/resnet18_cifar10_seed43.pth`
   * `src/models/checkpoints/resnet18_cifar10_seed44.pth`
-- **Hash and verification record:** [`results/logs/checkpoint_hashes.json`](file:///f:/OSTIM/Deep%20Learning%20Ostim/Vize-Final%20Proje/results/logs/checkpoint_hashes.json)
+- **Hash and verification record:** [`results/logs/checkpoint_hashes.json`](logs/checkpoint_hashes.json)
 - **Training curves:**
   * `results/logs/cifar10_training_curves_seed42.json`
   * `results/logs/cifar10_training_curves_seed43.json`
   * `results/logs/cifar10_training_curves_seed44.json`
-- **Revised Phase 1 results (135 runs):** [`results/logs/phase1_cifar10_c_results.json`](file:///f:/OSTIM/Deep%20Learning%20Ostim/Vize-Final%20Proje/results/logs/phase1_cifar10_c_results.json)
-- **This report:** [`results/OVERNIGHT_REPORT.md`](file:///f:/OSTIM/Deep%20Learning%20Ostim/Vize-Final%20Proje/results/OVERNIGHT_REPORT.md)
+- **Revised Phase 1 results (135 runs):** [`results/logs/phase1_cifar10_c_results.json`](logs/phase1_cifar10_c_results.json)
+- **This report:** [`results/OVERNIGHT_REPORT.md`](OVERNIGHT_REPORT.md)
 
 ---
 *Status: The Phase 1 revision is complete. Awaiting user approval ("go") to move on to Phase 2.*
