@@ -17,7 +17,7 @@
 [![Data](https://img.shields.io/badge/data-CIFAR--10%20%7C%20CIFAR--10--C%20%7C%20CIFAR--10.1-lightgrey)](data/README.md)
 [![Weights](https://img.shields.io/badge/weights-v1.0%20release-blue?logo=github&logoColor=white)](https://github.com/OzalOmarl1/tta-label-free-monitoring/releases/tag/v1.0)
 
-Ozal Omarli — Advisor: Asst. Prof. Ramin Abbaszadi — OSTİM Technical University
+
 
 </div>
 
