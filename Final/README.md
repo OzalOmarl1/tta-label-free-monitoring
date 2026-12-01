@@ -2,8 +2,6 @@
 
 **Can We Trust the Adapted Model Without Labels? Validity of Label-Free Accuracy Estimators after Test-Time Adaptation and an Adapt-or-Not Gate**
 
-Ozal Omarli (260801900) — Advisor: Asst. Prof. Ramin Abbaszadi — OSTİM Technical University, 2026–2027 Fall
-
 ## What does it do?
 Source, BN-adapt and TENT are run on 5 independent ResNet-18 source models, 17 distribution domains (clean CIFAR-10, 15× CIFAR-10-C severity 5, CIFAR-10.1) and 2 stream conditions (i.i.d. / label-sorted, N=64). The post-TTA error structure of the AC, AC-TS, DoC, ATC-MC, ATC-NE and GDE (agreement between independent models) estimators is then measured with preregistered hypothesis tests, and a label-free "adapt / do not adapt" gate is evaluated.
 
@@ -13,7 +11,7 @@ Final/
 ├── ttamon/                 # package: data, models, methods (Source/BN-adapt/TENT), estimators, metrics, stats, thermal_guard, config
 ├── scripts/
 │   ├── train_source.py         # source model training (--seed)
-│   ├── verify_audit.py         # reproduces the claims of the original repository (AUDIT V1–V7)
+│   ├── verify_audit.py         # reproduces the claims of the pilot code base (AUDIT V1–V7)
 │   ├── collect_predictions.py  # all TTA runs -> results/raw/*.npz (resumes where it stopped)
 │   ├── analyze.py              # metrics, estimates, hypothesis tests -> results/summary.json, tables/
 │   └── make_figures.py         # figures/*.png
@@ -38,7 +36,7 @@ cd Final
 ```
 
 ## Reproducibility
-* **Seeds:** models 42, 43, 44 (original, SHA256 verified), 45, 46 (this study); main stream seed 2026; stream ablation 11/12/13 (model 42).
+* **Seeds:** models 42, 43, 44 (pilot code base, SHA256 verified), 45, 46 (this study); main stream seed 2026; stream ablation 11/12/13 (model 42).
 * **Determinism:** `torch.backends.cudnn.deterministic=True`, `benchmark=False`; Python/NumPy/Torch seeds fixed.
 * **Hash record:** `results/logs/checkpoint_hashes_final.json`.
 * **Source of the numbers:** every reported number is generated automatically into `results/summary.json` and `results/tables/`; no result is entered by hand.
